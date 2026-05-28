@@ -1,0 +1,11 @@
+{
+  "id": "stochastic-themes",
+  "name": "Stochastic Themes",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Personalize the active theme with tiny stochastic color mutations accepted or rejected in context.",
+  "author": "Flux",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}
+

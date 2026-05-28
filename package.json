@@ -1,0 +1,30 @@
+{
+  "name": "stochastic-themes",
+  "version": "0.1.0",
+  "description": "Obsidian plugin for stochastic, user-guided theme adaptation.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc --noEmit && node esbuild.config.mjs production",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "obsidian",
+    "theme",
+    "color"
+  ],
+  "author": "Flux",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "builtin-modules": "^4.0.0",
+    "esbuild": "^0.28.0",
+    "happy-dom": "^20.9.0",
+    "obsidian": "^1.12.3",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "culori": "^4.0.2"
+  }
+}

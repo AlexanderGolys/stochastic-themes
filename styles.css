@@ -1,0 +1,83 @@
+/* Stochastic Themes injects runtime colors through a plugin-owned style element. */
+
+.stochastic-themes-slider-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 4.5em;
+  text-align: right;
+}
+
+.stochastic-themes-graph {
+  padding: 12px;
+}
+
+.stochastic-themes-graph-header h3 {
+  margin: 0 0 4px;
+}
+
+.stochastic-themes-graph-header p {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  margin: 0 0 12px;
+}
+
+.stochastic-themes-graph-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stochastic-themes-graph-row {
+  padding-left: calc(var(--stochastic-themes-depth) * 18px);
+  position: relative;
+}
+
+.stochastic-themes-graph-row::before {
+  background: var(--background-modifier-border);
+  content: "";
+  height: 1px;
+  left: calc((var(--stochastic-themes-depth) - 1) * 18px);
+  position: absolute;
+  top: 50%;
+  width: 14px;
+}
+
+.stochastic-themes-graph-row:first-child::before {
+  display: none;
+}
+
+.stochastic-themes-graph-node {
+  align-items: flex-start;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  color: var(--text-normal);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: 2px;
+  max-width: 100%;
+  padding: 6px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.stochastic-themes-graph-node:hover {
+  border-color: var(--interactive-accent);
+}
+
+.stochastic-themes-graph-node.is-selected {
+  background: var(--background-modifier-hover);
+  border-color: var(--interactive-accent);
+}
+
+.stochastic-themes-graph-node-label {
+  font-weight: var(--font-semibold);
+}
+
+.stochastic-themes-graph-node-detail {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
