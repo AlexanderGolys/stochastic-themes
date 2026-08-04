@@ -25,6 +25,7 @@
     "vitest": "^3.0.0"
   },
   "dependencies": {
-    "culori": "^4.0.2"
+    "culori": "^4.0.2",
+    "smirnov": "^1.0.0"
   }
 }

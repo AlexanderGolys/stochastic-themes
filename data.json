@@ -1,0 +1,109 @@
+{
+  "settings": {
+    "proposeOnStartup": true,
+    "autoPropose": true,
+    "intervalMs": 300000,
+    "timeoutMs": 45000,
+    "historyLimit": 100,
+    "operatorRadii": {
+      "hueDegrees": 25,
+      "chroma": 0.025,
+      "lightness": 0.05
+    },
+    "targets": {
+      "background": {
+        "enabled": true
+      },
+      "backgroundAlt": {
+        "enabled": true
+      },
+      "accent": {
+        "enabled": true
+      },
+      "selection": {
+        "enabled": true
+      },
+      "border": {
+        "enabled": true
+      },
+      "heading1": {
+        "enabled": true
+      },
+      "heading2": {
+        "enabled": true
+      },
+      "heading3": {
+        "enabled": true
+      },
+      "heading4": {
+        "enabled": true
+      },
+      "heading5": {
+        "enabled": true
+      },
+      "heading6": {
+        "enabled": true
+      },
+      "emphasis": {
+        "enabled": true
+      },
+      "links": {
+        "enabled": true
+      },
+      "code": {
+        "enabled": true
+      },
+      "blockquote": {
+        "enabled": true
+      },
+      "tags": {
+        "enabled": true
+      },
+      "checkboxes": {
+        "enabled": true
+      }
+    }
+  },
+  "overlay": {
+    "--background-primary": "#1e1d31",
+    "--background-secondary": "#181728",
+    "--background-primary-alt": "#191922",
+    "--background-secondary-alt": "#111218"
+  },
+  "history": [
+    {
+      "id": "accepted-mpq93xan-lipc51",
+      "parentId": null,
+      "acceptedAt": 1780018588751,
+      "targetId": "background",
+      "targetLabel": "Background",
+      "operator": "chroma",
+      "amount": 0.006164293645170894,
+      "before": {},
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728"
+      }
+    },
+    {
+      "id": "accepted-mpq94jxv-w9ndhr",
+      "parentId": "accepted-mpq93xan-lipc51",
+      "acceptedAt": 1780018618099,
+      "targetId": "backgroundAlt",
+      "targetLabel": "Background alt",
+      "operator": "hue",
+      "amount": 4.4617562897119,
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218"
+      }
+    }
+  ],
+  "activeDecisionId": "accepted-mpq94jxv-w9ndhr"
+}

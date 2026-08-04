@@ -1,4 +1,5 @@
 import type { AcceptedSnapshot, Overlay } from "./types";
+import { formatSignedRadiusValue, type RadiusKind } from "./settings-format";
 
 export const ROOT_DECISION_ID = "root";
 
@@ -111,11 +112,5 @@ export function decisionSubtreeIds(
 }
 
 function formatSignedAmount(operator: string, amount: number): string {
-  const sign = amount >= 0 ? "+" : "";
-
-  if (operator === "hue") {
-    return `${sign}${amount.toFixed(1)}deg`;
-  }
-
-  return `${sign}${amount.toFixed(3)}`;
+  return formatSignedRadiusValue(operator as RadiusKind, amount);
 }

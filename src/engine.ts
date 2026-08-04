@@ -1,5 +1,12 @@
-import { mutateColor } from "./color";
-import { centeredUniform, randomId, uniformChoice, type RandomSource } from "./random";
+import { OKLCH_CHANNEL_DOMAINS, mutateColor, oklchChannelValue } from "./color";
+import {
+  centeredUniform,
+  centeredUniformInDomain,
+  randomId,
+  uniformChoice,
+  type NumericDomain,
+  type RandomSource,
+} from "./random";
 import { resolveTargetVariables } from "./resolver";
 import type {
   AcceptedSnapshot,
@@ -24,11 +31,16 @@ export function createProposal(params: {
     return null;
   }
 
-  const amount = centeredUniform(operatorRadius(operator, params.settings), random);
   const resolved = resolveTargetVariables(
     params.root,
     params.target,
     params.committedOverlay,
+  );
+  const amount = sampleMutationAmount(
+    operator,
+    operatorRadius(operator, params.settings),
+    resolved.map((item) => item.value),
+    random,
   );
   const before: Overlay = {};
   const overlay: Overlay = {};
@@ -93,6 +105,35 @@ export function acceptProposal(params: {
   return { overlay, history, accepted: snapshot };
 }
 
+export function acceptVisibleState(params: {
+  committedOverlay: Overlay;
+  history: AcceptedSnapshot[];
+  proposal: Proposal;
+  effectsVisible: boolean;
+  parentId: string | null;
+  historyLimit: number;
+  acceptedAt: number;
+}): { overlay: Overlay; history: AcceptedSnapshot[]; accepted: AcceptedSnapshot } {
+  if (params.effectsVisible) {
+    return acceptProposal(params);
+  }
+
+  const snapshot: AcceptedSnapshot = {
+    id: randomId("accepted"),
+    parentId: params.parentId,
+    acceptedAt: params.acceptedAt,
+    targetId: params.proposal.targetId,
+    targetLabel: params.proposal.targetLabel,
+    operator: params.proposal.operator,
+    amount: 0,
+    before: { ...params.committedOverlay },
+    after: { ...params.committedOverlay },
+  };
+
+  const history = [...params.history, snapshot].slice(-params.historyLimit);
+  return { overlay: params.committedOverlay, history, accepted: snapshot };
+}
+
 export function undoLastAccepted(params: {
   overlay: Overlay;
   history: AcceptedSnapshot[];
@@ -126,4 +167,51 @@ function operatorRadius(
   }
 
   return settings.operatorRadii.lightness;
+}
+
+function sampleMutationAmount(
+  operator: OperatorKind,
+  radius: number,
+  values: Array<string | null>,
+  random?: RandomSource,
+): number {
+  if (operator === "hue") {
+    return centeredUniform(radius, random);
+  }
+
+  const feasible = feasibleDeltaDomain(operator, values);
+  if (!feasible) {
+    return centeredUniform(radius, random);
+  }
+
+  return centeredUniformInDomain(radius, feasible, random);
+}
+
+function feasibleDeltaDomain(
+  operator: Exclude<OperatorKind, "hue">,
+  values: Array<string | null>,
+): NumericDomain | null {
+  const channelDomain = OKLCH_CHANNEL_DOMAINS[operator];
+  let min = -Infinity;
+  let max = Infinity;
+
+  for (const value of values) {
+    if (!value) {
+      continue;
+    }
+
+    const channelValue = oklchChannelValue(value, operator);
+    if (channelValue === null) {
+      continue;
+    }
+
+    min = Math.max(min, channelDomain.min - channelValue);
+    max = Math.min(max, channelDomain.max - channelValue);
+  }
+
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) {
+    return null;
+  }
+
+  return { min, max };
 }

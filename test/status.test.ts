@@ -4,14 +4,14 @@ import { statusText } from "../src/status";
 import type { AcceptedSnapshot, Proposal } from "../src/types";
 
 describe("statusText", () => {
-  it("shows ready without an active or accepted mutation", () => {
+  it("shows when the plugin is still seeking a proposal", () => {
     expect(
       statusText({
         proposal: null,
         latestAccepted: null,
         effectsVisible: true,
       }),
-    ).toBe("ST: ready");
+    ).toBe("ST: seeking proposal");
   });
 
   it("shows the active proposal before the latest accepted mutation", () => {
@@ -19,7 +19,7 @@ describe("statusText", () => {
     const proposal = proposed({ targetLabel: "Accent", amount: 12.345 });
 
     expect(statusText({ proposal, latestAccepted, effectsVisible: true })).toBe(
-      "ST: Accent hue +12.3deg preview",
+      "ST: candidate (modified): Accent hue +3.4%",
     );
   });
 
@@ -29,7 +29,7 @@ describe("statusText", () => {
     expect(
       statusText({ proposal: null, latestAccepted, effectsVisible: true }),
     ).toBe(
-      "ST: Links lightness -0.025 applied",
+      "ST: accepted (modified): Links lightness -2.5%",
     );
   });
 
@@ -38,7 +38,7 @@ describe("statusText", () => {
 
     expect(
       statusText({ proposal: null, latestAccepted, effectsVisible: false }),
-    ).toBe("ST: previous state");
+    ).toBe("ST: baseline (old), accepted hidden: Links lightness -2.5%");
   });
 
   it("shows baseline preview when an active proposal is hidden", () => {
@@ -46,7 +46,7 @@ describe("statusText", () => {
 
     expect(
       statusText({ proposal, latestAccepted: null, effectsVisible: false }),
-    ).toBe("ST: baseline preview");
+    ).toBe("ST: baseline (old), candidate hidden: Accent hue +3.4%");
   });
 });
 
