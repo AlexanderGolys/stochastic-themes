@@ -1,8 +1,9 @@
 import { PluginSettingTab, Setting } from "obsidian";
 
-import { formatRadiusValue } from "./settings-format";
+import { SAMPLER_OPTIONS } from "./deform";
 import { TARGET_GROUPS } from "./targets";
 import type StochasticThemesPlugin from "./main";
+import type { SamplerId } from "./types";
 
 export class StochasticThemesSettingTab extends PluginSettingTab {
   constructor(private readonly plugin: StochasticThemesPlugin) {
@@ -78,66 +79,66 @@ export class StochasticThemesSettingTab extends PluginSettingTab {
           });
       });
 
-    new Setting(containerEl).setName("Mutation radii").setHeading();
+    new Setting(containerEl).setName("Distribution").setHeading();
+
+    const activeSampler = SAMPLER_OPTIONS.find(
+      (sampler) => sampler.id === this.plugin.data.settings.sampler.active,
+    );
 
     new Setting(containerEl)
-      .setName("Hue radius")
-      .setDesc("Maximum OKLCH hue shift as a share of the hue wheel.")
-      .addSlider((slider) => {
-        const valueEl = slider.sliderEl.parentElement?.createSpan({
-          cls: "stochastic-themes-slider-value",
-          text: formatRadiusValue("hue", slider.getValue()),
-        });
-        slider
-          .setLimits(1, 45, 1)
-          .setValue(this.plugin.data.settings.operatorRadii.hueDegrees)
-          .setDynamicTooltip()
+      .setName("Sampler")
+      .setDesc(activeSampler?.description ?? "Distribution proposing deformations.")
+      .addDropdown((dropdown) => {
+        for (const sampler of SAMPLER_OPTIONS) {
+          dropdown.addOption(sampler.id, sampler.label);
+        }
+        dropdown
+          .setValue(this.plugin.data.settings.sampler.active)
           .onChange(async (value) => {
-            valueEl?.setText(formatRadiusValue("hue", value));
-            this.plugin.data.settings.operatorRadii.hueDegrees = value;
+            this.plugin.data.settings.sampler.active = value as SamplerId;
             await this.plugin.savePluginData();
+            this.display();
           });
-        valueEl?.setText(formatRadiusValue("hue", slider.getValue()));
       });
 
     new Setting(containerEl)
-      .setName("Chroma radius")
-      .setDesc("Maximum OKLCH chroma shift as a share of the 0-0.4 chroma range.")
+      .setName("sRGB step")
+      .setDesc("Typical on-screen jump, measured as sRGB L2 distance (0-1 per channel).")
       .addSlider((slider) => {
         const valueEl = slider.sliderEl.parentElement?.createSpan({
           cls: "stochastic-themes-slider-value",
-          text: formatRadiusValue("chroma", slider.getValue()),
+          text: formatStep(slider.getValue()),
         });
         slider
-          .setLimits(0.001, 0.08, 0.001)
-          .setValue(this.plugin.data.settings.operatorRadii.chroma)
+          .setLimits(0.01, 0.4, 0.01)
+          .setValue(this.plugin.data.settings.sampler.rgbStep)
           .setDynamicTooltip()
           .onChange(async (value) => {
-            valueEl?.setText(formatRadiusValue("chroma", value));
-            this.plugin.data.settings.operatorRadii.chroma = value;
+            valueEl?.setText(formatStep(value));
+            this.plugin.data.settings.sampler.rgbStep = value;
             await this.plugin.savePluginData();
           });
-        valueEl?.setText(formatRadiusValue("chroma", slider.getValue()));
+        valueEl?.setText(formatStep(slider.getValue()));
       });
 
     new Setting(containerEl)
-      .setName("Lightness radius")
-      .setDesc("Maximum OKLCH lightness shift as a share of the 0-100% lightness range.")
+      .setName("Joint variance scale")
+      .setDesc("Spread of the weighted joint Gaussian (ignored by the other samplers).")
       .addSlider((slider) => {
         const valueEl = slider.sliderEl.parentElement?.createSpan({
           cls: "stochastic-themes-slider-value",
-          text: formatRadiusValue("lightness", slider.getValue()),
+          text: slider.getValue().toFixed(2),
         });
         slider
-          .setLimits(0.001, 0.08, 0.001)
-          .setValue(this.plugin.data.settings.operatorRadii.lightness)
+          .setLimits(0.25, 6, 0.25)
+          .setValue(this.plugin.data.settings.sampler.jointScale)
           .setDynamicTooltip()
           .onChange(async (value) => {
-            valueEl?.setText(formatRadiusValue("lightness", value));
-            this.plugin.data.settings.operatorRadii.lightness = value;
+            valueEl?.setText(value.toFixed(2));
+            this.plugin.data.settings.sampler.jointScale = value;
             await this.plugin.savePluginData();
           });
-        valueEl?.setText(formatRadiusValue("lightness", slider.getValue()));
+        valueEl?.setText(slider.getValue().toFixed(2));
       });
 
     new Setting(containerEl).setName("Targets").setHeading();
@@ -145,7 +146,11 @@ export class StochasticThemesSettingTab extends PluginSettingTab {
     for (const target of TARGET_GROUPS) {
       new Setting(containerEl)
         .setName(target.label)
-        .setDesc(target.structural ? "Always eligible." : "Eligible only when visible.")
+        .setDesc(
+          target.structural
+            ? "Broad surface; always in the field."
+            : "Weighted by how visible it is on screen.",
+        )
         .addToggle((toggle) => {
           toggle
             .setValue(this.plugin.data.settings.targets[target.id]?.enabled ?? true)
@@ -161,4 +166,8 @@ export class StochasticThemesSettingTab extends PluginSettingTab {
 function positiveNumber(value: string): number | null {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function formatStep(value: number): string {
+  return `${(value * 100).toFixed(0)}%`;
 }

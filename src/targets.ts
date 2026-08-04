@@ -1,4 +1,16 @@
-import type { PluginSettings, TargetGroup } from "./types";
+import type { PluginSettings, TargetGroup, TargetId } from "./types";
+
+// Rough prominence baselines for groups that paint broad surfaces and have no
+// selectors to measure. Everything else is measured by visible on-screen area,
+// so these are only a floor. Tune freely — prominence is just the weight that
+// the joint sampler conditions on.
+const STRUCTURAL_PROMINENCE: Partial<Record<TargetId, number>> = {
+  background: 1,
+  backgroundAlt: 0.5,
+  accent: 0.12,
+  selection: 0.06,
+  border: 0.08,
+};
 
 export const TARGET_GROUPS: TargetGroup[] = [
   {
@@ -206,6 +218,49 @@ export function eligibleTargets(
 
     return target.selectors?.some((selector) => hasVisibleElement(root, selector)) ?? false;
   });
+}
+
+/** Every target the user has switched on, regardless of current visibility. */
+export function enabledTargets(settings: PluginSettings): TargetGroup[] {
+  return TARGET_GROUPS.filter((target) => settings.targets[target.id]?.enabled);
+}
+
+/**
+ * How prominent the target currently is on screen, as a soft weight in roughly
+ * [0, 1]. Replaces the old hard "is any element visible" gate: an off-screen
+ * group simply gets weight ~0 and is never perturbed, instead of being silently
+ * dropped. Visible groups are weighted by the fraction of the viewport they
+ * paint, so the joint sampler can co-move colours of comparable prominence.
+ */
+export function targetProminence(target: TargetGroup, root: ParentNode): number {
+  const measured = measuredAreaFraction(root, target);
+  const baseline = STRUCTURAL_PROMINENCE[target.id] ?? 0;
+  return Math.max(measured, baseline);
+}
+
+function measuredAreaFraction(root: ParentNode, target: TargetGroup): number {
+  const viewport = (window.innerWidth || 0) * (window.innerHeight || 0);
+  if (viewport <= 0) {
+    return 0;
+  }
+
+  let area = 0;
+  for (const selector of target.selectors ?? []) {
+    for (const element of Array.from(root.querySelectorAll(selector))) {
+      if (element instanceof HTMLElement && isVisible(element)) {
+        area += visibleArea(element);
+      }
+    }
+  }
+
+  return Math.min(1, area / viewport);
+}
+
+function visibleArea(element: HTMLElement): number {
+  const rect = element.getBoundingClientRect();
+  const width = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+  const height = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+  return width * height;
 }
 
 export function hasVisibleElement(root: ParentNode, selector: string): boolean {

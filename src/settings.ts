@@ -1,4 +1,15 @@
-import type { PluginSettings, TargetId, TargetSettingsMap } from "./types";
+import type {
+  PluginSettings,
+  SamplerId,
+  TargetId,
+  TargetSettingsMap,
+} from "./types";
+
+const SAMPLER_IDS: SamplerId[] = [
+  "weightedJointGaussian",
+  "localRgbBall",
+  "singleAxis",
+];
 
 export const TARGET_IDS: TargetId[] = [
   "background",
@@ -37,6 +48,11 @@ export const DEFAULT_SETTINGS: PluginSettings = {
     chroma: 0.025,
     lightness: 0.02,
   },
+  sampler: {
+    active: "singleAxis",
+    rgbStep: 0.05,
+    jointScale: 1.2,
+  },
   targets: defaultTargets(),
 };
 
@@ -45,6 +61,7 @@ export function normalizeSettings(value: unknown): PluginSettings {
   const operators = isRecord(incoming.operatorRadii)
     ? incoming.operatorRadii
     : {};
+  const sampler = isRecord(incoming.sampler) ? incoming.sampler : {};
   const incomingTargets = isRecord(incoming.targets) ? incoming.targets : {};
 
   return {
@@ -76,6 +93,14 @@ export function normalizeSettings(value: unknown): PluginSettings {
         DEFAULT_SETTINGS.operatorRadii.lightness,
       ),
     },
+    sampler: {
+      active: asSamplerId(sampler.active, DEFAULT_SETTINGS.sampler.active),
+      rgbStep: asPositiveNumber(sampler.rgbStep, DEFAULT_SETTINGS.sampler.rgbStep),
+      jointScale: asPositiveNumber(
+        sampler.jointScale,
+        DEFAULT_SETTINGS.sampler.jointScale,
+      ),
+    },
     targets: Object.fromEntries(
       TARGET_IDS.map((id) => {
         const target = isRecord(incomingTargets[id])
@@ -89,6 +114,12 @@ export function normalizeSettings(value: unknown): PluginSettings {
 
 function asBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
+}
+
+function asSamplerId(value: unknown, fallback: SamplerId): SamplerId {
+  return typeof value === "string" && SAMPLER_IDS.includes(value as SamplerId)
+    ? (value as SamplerId)
+    : fallback;
 }
 
 function asPositiveNumber(value: unknown, fallback: number): number {

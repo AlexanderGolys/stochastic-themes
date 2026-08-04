@@ -21,63 +21,287 @@
   margin: 0 0 12px;
 }
 
-.stochastic-themes-graph-list {
+.stochastic-themes-panel {
+  border-top: 1px solid var(--background-modifier-border);
+  padding: 12px 0;
+}
+
+.stochastic-themes-panel h4 {
+  font-size: var(--font-ui-small);
+  margin: 0 0 8px;
+}
+
+.stochastic-themes-actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
+  padding-bottom: 12px;
 }
 
-.stochastic-themes-graph-row {
-  padding-left: calc(var(--stochastic-themes-depth) * 18px);
-  position: relative;
-}
-
-.stochastic-themes-graph-row::before {
-  background: var(--background-modifier-border);
-  content: "";
-  height: 1px;
-  left: calc((var(--stochastic-themes-depth) - 1) * 18px);
-  position: absolute;
-  top: 50%;
-  width: 14px;
-}
-
-.stochastic-themes-graph-row:first-child::before {
-  display: none;
-}
-
-.stochastic-themes-graph-node {
-  align-items: flex-start;
+.stochastic-themes-action {
   background: var(--background-secondary);
   border: 1px solid var(--background-modifier-border);
   border-radius: 6px;
   color: var(--text-normal);
   cursor: pointer;
+  font-size: var(--font-ui-smaller);
+  padding: 4px 12px;
+}
+
+.stochastic-themes-action:hover:not(:disabled) {
+  border-color: var(--interactive-accent);
+}
+
+.stochastic-themes-action.mod-cta {
+  background: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+
+.stochastic-themes-action:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.stochastic-themes-action.mod-warning {
+  color: var(--text-error);
+}
+
+.stochastic-themes-action.mod-warning:hover {
+  border-color: var(--text-error);
+}
+
+/* History rendered as an actual node-and-edge tree. */
+.stochastic-themes-tree-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.stochastic-themes-tree-canvas {
+  margin: 0 auto;
+  position: relative;
+}
+
+.stochastic-themes-tree-edges {
+  inset: 0;
+  position: absolute;
+}
+
+.stochastic-themes-tree-edge {
+  fill: none;
+  stroke: var(--background-modifier-border);
+  stroke-width: 2px;
+}
+
+.stochastic-themes-graph-marker {
+  align-items: center;
+  border: 2px solid var(--background-modifier-border);
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--text-on-accent);
+  cursor: pointer;
+  display: flex;
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  position: absolute;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+}
+
+.stochastic-themes-graph-marker.is-root {
+  background: var(--background-secondary);
+  color: var(--text-muted);
+  text-shadow: none;
+}
+
+.stochastic-themes-graph-marker:hover {
+  border-color: var(--interactive-accent);
+}
+
+.stochastic-themes-graph-marker.is-selected {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 2px var(--interactive-accent);
+}
+
+/* Per-group colour evolution chains. */
+.stochastic-themes-chains {
   display: flex;
   flex-direction: column;
-  font: inherit;
-  gap: 2px;
-  max-width: 100%;
-  padding: 6px 8px;
-  text-align: left;
-  width: 100%;
+  gap: 8px;
 }
 
-.stochastic-themes-graph-node:hover {
-  border-color: var(--interactive-accent);
-}
-
-.stochastic-themes-graph-node.is-selected {
-  background: var(--background-modifier-hover);
-  border-color: var(--interactive-accent);
-}
-
-.stochastic-themes-graph-node-label {
+.stochastic-themes-chain-label {
+  font-size: var(--font-ui-smaller);
   font-weight: var(--font-semibold);
+  margin-bottom: 2px;
 }
 
-.stochastic-themes-graph-node-detail {
+.stochastic-themes-chain-track {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.stochastic-themes-chain-arrow {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
   font-variant-numeric: tabular-nums;
+}
+
+/* Per-group change bars. */
+.stochastic-themes-stats-summary {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+
+.stochastic-themes-stat-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stochastic-themes-stat-row {
+  align-items: center;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 5em) 1fr auto;
+}
+
+.stochastic-themes-stat-name {
+  font-size: var(--font-ui-smaller);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stochastic-themes-stat-meter {
+  background: var(--background-modifier-border);
+  border-radius: 3px;
+  height: 8px;
+  overflow: hidden;
+}
+
+.stochastic-themes-stat-fill {
+  border-radius: 3px;
+  height: 100%;
+  min-width: 2px;
+}
+
+.stochastic-themes-stat-fill.is-lighter {
+  background: var(--interactive-accent);
+}
+
+.stochastic-themes-stat-fill.is-darker {
+  background: var(--text-accent);
+}
+
+.stochastic-themes-stat-value {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bottom control bar. */
+.stochastic-themes-controls {
+  align-items: center;
+  border-top: 1px solid var(--background-modifier-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.stochastic-themes-control-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.stochastic-themes-countdown {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
+.stochastic-themes-change-title {
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  margin: 10px 0 6px;
+}
+
+.stochastic-themes-state-title {
+  font-weight: var(--font-semibold);
+  margin-bottom: 2px;
+}
+
+.stochastic-themes-state-path,
+.stochastic-themes-empty {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.stochastic-themes-state-path {
+  margin-bottom: 10px;
+}
+
+.stochastic-themes-change-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stochastic-themes-change-row {
+  align-items: flex-start;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+
+.stochastic-themes-swatches {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: 16px 16px;
+}
+
+.stochastic-themes-swatch {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 3px;
+  display: block;
+  height: 16px;
+  width: 16px;
+}
+
+.stochastic-themes-swatch.is-empty {
+  background:
+    linear-gradient(
+      135deg,
+      transparent 45%,
+      var(--text-muted) 48%,
+      var(--text-muted) 52%,
+      transparent 55%
+    );
+}
+
+.stochastic-themes-change-body {
+  min-width: 0;
+}
+
+.stochastic-themes-change-variable {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+}
+
+.stochastic-themes-change-values,
+.stochastic-themes-change-targets,
+.stochastic-themes-change-selectors {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
 }

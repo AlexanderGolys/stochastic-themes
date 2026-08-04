@@ -1,65 +1,76 @@
-import { OKLCH_CHANNEL_DOMAINS, mutateColor, oklchChannelValue } from "./color";
+import { parseOklchColor } from "./color";
 import {
-  centeredUniform,
-  centeredUniformInDomain,
-  randomId,
-  uniformChoice,
-  type NumericDomain,
-  type RandomSource,
-} from "./random";
+  describeDeformation,
+  getSampler,
+  realizeDeformation,
+  type ColorField,
+  type FieldGroup,
+} from "./deform";
+import { mathRandom, randomId, type RandomSource } from "./random";
 import { resolveTargetVariables } from "./resolver";
+import { enabledTargets, targetProminence } from "./targets";
 import type {
   AcceptedSnapshot,
-  OperatorKind,
   Overlay,
   PluginSettings,
   Proposal,
-  TargetGroup,
 } from "./types";
 
-export function createProposal(params: {
-  root: ParentNode;
-  target: TargetGroup;
+/**
+ * Resolve the current R^3N colour state: one {@link FieldGroup} per enabled
+ * target, carrying its live colours and an on-screen prominence weight. Pure DOM
+ * reads — the sampling that follows is decoupled and side-effect free.
+ */
+export function buildColorField(
+  root: ParentNode,
+  settings: PluginSettings,
+  committedOverlay: Overlay,
+): ColorField {
+  const groups: FieldGroup[] = [];
+
+  for (const target of enabledTargets(settings)) {
+    const resolved = resolveTargetVariables(root, target, committedOverlay);
+    const colors = resolved.flatMap((item) => {
+      if (!item.value) {
+        return [];
+      }
+      const color = parseOklchColor(item.value);
+      return color ? [{ variable: item.variable, value: item.value, color }] : [];
+    });
+
+    if (colors.length === 0) {
+      continue;
+    }
+
+    groups.push({ target, colors, weight: targetProminence(target, root) });
+  }
+
+  return { groups };
+}
+
+/** Sample and realize a deformation over an already-built field (DOM-free). */
+export function createProposalFromField(params: {
+  field: ColorField;
   settings: PluginSettings;
-  committedOverlay: Overlay;
   now: number;
   random?: RandomSource;
 }): Proposal | null {
-  const random = params.random;
-  const operator = uniformChoice(params.target.operators, random);
-  if (!operator) {
+  if (params.field.groups.length === 0) {
     return null;
   }
 
-  const resolved = resolveTargetVariables(
-    params.root,
-    params.target,
-    params.committedOverlay,
+  const sampler = getSampler(params.settings.sampler.active);
+  const magnitudes = sampler.sample(
+    params.field,
+    params.settings.sampler,
+    params.random ?? mathRandom,
   );
-  const amount = sampleMutationAmount(
-    operator,
-    operatorRadius(operator, params.settings),
-    resolved.map((item) => item.value),
-    random,
-  );
-  const before: Overlay = {};
-  const overlay: Overlay = {};
-
-  for (const item of resolved) {
-    if (!item.value) {
-      continue;
-    }
-
-    const mutated = mutateColor(item.value, { operator, amount });
-    if (!mutated) {
-      continue;
-    }
-
-    before[item.variable] = item.value;
-    overlay[item.variable] = mutated;
+  if (!magnitudes || magnitudes.size === 0) {
+    return null;
   }
 
-  if (Object.keys(overlay).length === 0) {
+  const realized = realizeDeformation(params.field, magnitudes);
+  if (realized.variables.length === 0) {
     return null;
   }
 
@@ -67,14 +78,29 @@ export function createProposal(params: {
     id: randomId("proposal"),
     createdAt: params.now,
     expiresAt: params.now + params.settings.timeoutMs,
-    targetId: params.target.id,
-    targetLabel: params.target.label,
-    variables: Object.keys(overlay),
-    operator,
-    amount,
-    before,
-    overlay,
+    samplerId: sampler.id,
+    label: describeDeformation(realized.steps),
+    steps: realized.steps,
+    variables: realized.variables,
+    before: realized.before,
+    overlay: realized.overlay,
   };
+}
+
+export function createProposal(params: {
+  root: ParentNode;
+  settings: PluginSettings;
+  committedOverlay: Overlay;
+  now: number;
+  random?: RandomSource;
+}): Proposal | null {
+  const field = buildColorField(params.root, params.settings, params.committedOverlay);
+  return createProposalFromField({
+    field,
+    settings: params.settings,
+    now: params.now,
+    random: params.random,
+  });
 }
 
 export function acceptProposal(params: {
@@ -93,10 +119,9 @@ export function acceptProposal(params: {
     id: randomId("accepted"),
     parentId: params.parentId,
     acceptedAt: params.acceptedAt,
-    targetId: params.proposal.targetId,
-    targetLabel: params.proposal.targetLabel,
-    operator: params.proposal.operator,
-    amount: params.proposal.amount,
+    samplerId: params.proposal.samplerId,
+    label: params.proposal.label,
+    steps: params.proposal.steps,
     before: { ...params.committedOverlay },
     after: overlay,
   };
@@ -122,10 +147,9 @@ export function acceptVisibleState(params: {
     id: randomId("accepted"),
     parentId: params.parentId,
     acceptedAt: params.acceptedAt,
-    targetId: params.proposal.targetId,
-    targetLabel: params.proposal.targetLabel,
-    operator: params.proposal.operator,
-    amount: 0,
+    samplerId: params.proposal.samplerId,
+    label: "Kept current state",
+    steps: [],
     before: { ...params.committedOverlay },
     after: { ...params.committedOverlay },
   };
@@ -152,66 +176,4 @@ export function undoLastAccepted(params: {
     history: params.history.slice(0, -1),
     undone,
   };
-}
-
-function operatorRadius(
-  operator: OperatorKind,
-  settings: PluginSettings,
-): number {
-  if (operator === "hue") {
-    return settings.operatorRadii.hueDegrees;
-  }
-
-  if (operator === "chroma") {
-    return settings.operatorRadii.chroma;
-  }
-
-  return settings.operatorRadii.lightness;
-}
-
-function sampleMutationAmount(
-  operator: OperatorKind,
-  radius: number,
-  values: Array<string | null>,
-  random?: RandomSource,
-): number {
-  if (operator === "hue") {
-    return centeredUniform(radius, random);
-  }
-
-  const feasible = feasibleDeltaDomain(operator, values);
-  if (!feasible) {
-    return centeredUniform(radius, random);
-  }
-
-  return centeredUniformInDomain(radius, feasible, random);
-}
-
-function feasibleDeltaDomain(
-  operator: Exclude<OperatorKind, "hue">,
-  values: Array<string | null>,
-): NumericDomain | null {
-  const channelDomain = OKLCH_CHANNEL_DOMAINS[operator];
-  let min = -Infinity;
-  let max = Infinity;
-
-  for (const value of values) {
-    if (!value) {
-      continue;
-    }
-
-    const channelValue = oklchChannelValue(value, operator);
-    if (channelValue === null) {
-      continue;
-    }
-
-    min = Math.max(min, channelDomain.min - channelValue);
-    max = Math.min(max, channelDomain.max - channelValue);
-  }
-
-  if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) {
-    return null;
-  }
-
-  return { min, max };
 }

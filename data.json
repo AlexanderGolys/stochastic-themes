@@ -6,9 +6,14 @@
     "timeoutMs": 45000,
     "historyLimit": 100,
     "operatorRadii": {
-      "hueDegrees": 25,
-      "chroma": 0.025,
-      "lightness": 0.05
+      "hueDegrees": 12,
+      "chroma": 0.013,
+      "lightness": 0.026
+    },
+    "sampler": {
+      "active": "singleAxis",
+      "rgbStep": 0.02,
+      "jointScale": 0.75
     },
     "targets": {
       "background": {
@@ -65,20 +70,17 @@
     }
   },
   "overlay": {
-    "--background-primary": "#1e1d31",
-    "--background-secondary": "#181728",
-    "--background-primary-alt": "#191922",
-    "--background-secondary-alt": "#111218"
+    "--background-primary-alt": "#161422",
+    "--background-secondary-alt": "#120f1c"
   },
   "history": [
     {
       "id": "accepted-mpq93xan-lipc51",
       "parentId": null,
       "acceptedAt": 1780018588751,
-      "targetId": "background",
-      "targetLabel": "Background",
-      "operator": "chroma",
-      "amount": 0.006164293645170894,
+      "samplerId": "singleAxis",
+      "label": "Background chroma",
+      "steps": [],
       "before": {},
       "after": {
         "--background-primary": "#1e1d31",
@@ -89,10 +91,9 @@
       "id": "accepted-mpq94jxv-w9ndhr",
       "parentId": "accepted-mpq93xan-lipc51",
       "acceptedAt": 1780018618099,
-      "targetId": "backgroundAlt",
-      "targetLabel": "Background alt",
-      "operator": "hue",
-      "amount": 4.4617562897119,
+      "samplerId": "singleAxis",
+      "label": "Background alt hue",
+      "steps": [],
       "before": {
         "--background-primary": "#1e1d31",
         "--background-secondary": "#181728"
@@ -103,7 +104,656 @@
         "--background-primary-alt": "#191922",
         "--background-secondary-alt": "#111218"
       }
+    },
+    {
+      "id": "accepted-mq22exuo-kmu7gw",
+      "parentId": "accepted-mpq94jxv-w9ndhr",
+      "acceptedAt": 1780732939488,
+      "samplerId": "singleAxis",
+      "label": "Selection lightness",
+      "steps": [],
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#969cb5",
+        "--text-selection-opaque": "#000000"
+      }
+    },
+    {
+      "id": "accepted-mq22ffr3-xa1ctb",
+      "parentId": "accepted-mq22exuo-kmu7gw",
+      "acceptedAt": 1780732962687,
+      "samplerId": "singleAxis",
+      "label": "Selection hue",
+      "steps": [],
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#969cb5",
+        "--text-selection-opaque": "#000000"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#929db5",
+        "--text-selection-opaque": "#000000"
+      }
+    },
+    {
+      "id": "accepted-mq22fi54-1ba6oq",
+      "parentId": "accepted-mq22ffr3-xa1ctb",
+      "acceptedAt": 1780732965784,
+      "samplerId": "singleAxis",
+      "label": "Accent lightness",
+      "steps": [],
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#929db5",
+        "--text-selection-opaque": "#000000"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#929db5",
+        "--text-selection-opaque": "#000000",
+        "--interactive-accent": "#d0abfc",
+        "--interactive-accent-hover": "#d0abfc",
+        "--text-accent": "#d0abfc",
+        "--text-accent-hover": "#d0abfc"
+      }
+    },
+    {
+      "id": "accepted-mq22ftgu-gdt2zm",
+      "parentId": "accepted-mq22fi54-1ba6oq",
+      "acceptedAt": 1780732980462,
+      "samplerId": "singleAxis",
+      "label": "Background chroma",
+      "steps": [],
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#929db5",
+        "--text-selection-opaque": "#000000",
+        "--interactive-accent": "#d0abfc",
+        "--interactive-accent-hover": "#d0abfc",
+        "--text-accent": "#d0abfc",
+        "--text-accent-hover": "#d0abfc"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#929db5",
+        "--text-selection-opaque": "#000000",
+        "--interactive-accent": "#d0abfc",
+        "--interactive-accent-hover": "#d0abfc",
+        "--text-accent": "#d0abfc",
+        "--text-accent-hover": "#d0abfc"
+      }
+    },
+    {
+      "id": "accepted-mq22g2k6-xntn40",
+      "parentId": "accepted-mq22ftgu-gdt2zm",
+      "acceptedAt": 1780732992246,
+      "samplerId": "singleAxis",
+      "label": "Border chroma",
+      "steps": [],
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#929db5",
+        "--text-selection-opaque": "#000000",
+        "--interactive-accent": "#d0abfc",
+        "--interactive-accent-hover": "#d0abfc",
+        "--text-accent": "#d0abfc",
+        "--text-accent-hover": "#d0abfc"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--text-selection": "#929db5",
+        "--text-selection-opaque": "#000000",
+        "--interactive-accent": "#d0abfc",
+        "--interactive-accent-hover": "#d0abfc",
+        "--text-accent": "#d0abfc",
+        "--text-accent-hover": "#d0abfc",
+        "--background-modifier-border": "#333339",
+        "--divider-color": "#333339"
+      }
+    },
+    {
+      "id": "accepted-mq80tqei-n3y8sg",
+      "parentId": "accepted-mpq93xan-lipc51",
+      "acceptedAt": 1781093067498,
+      "samplerId": "weightedJointGaussian",
+      "label": "Kept current state",
+      "steps": [],
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728"
+      }
+    },
+    {
+      "id": "accepted-mq8c6r6l-gy2fqj",
+      "parentId": null,
+      "acceptedAt": 1781112150813,
+      "samplerId": "weightedJointGaussian",
+      "label": "Background, Background alt +5 · 21 moves",
+      "steps": [
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "lightness",
+          "magnitude": 0.005432458985954178
+        },
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "chroma",
+          "magnitude": 0.0015296708212770896
+        },
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "hue",
+          "magnitude": 0.018019151404237124
+        },
+        {
+          "targetId": "backgroundAlt",
+          "targetLabel": "Background alt",
+          "axis": "lightness",
+          "magnitude": 0.003894422688539207
+        },
+        {
+          "targetId": "backgroundAlt",
+          "targetLabel": "Background alt",
+          "axis": "chroma",
+          "magnitude": -0.002488917163829703
+        },
+        {
+          "targetId": "backgroundAlt",
+          "targetLabel": "Background alt",
+          "axis": "hue",
+          "magnitude": 0.0142333839798479
+        },
+        {
+          "targetId": "accent",
+          "targetLabel": "Accent",
+          "axis": "lightness",
+          "magnitude": 0.00812862183875974
+        },
+        {
+          "targetId": "accent",
+          "targetLabel": "Accent",
+          "axis": "chroma",
+          "magnitude": 0.005076909296878991
+        },
+        {
+          "targetId": "accent",
+          "targetLabel": "Accent",
+          "axis": "hue",
+          "magnitude": -0.006718766099071393
+        },
+        {
+          "targetId": "heading4",
+          "targetLabel": "Heading 4",
+          "axis": "lightness",
+          "magnitude": -0.0016785146555170951
+        },
+        {
+          "targetId": "heading4",
+          "targetLabel": "Heading 4",
+          "axis": "chroma",
+          "magnitude": -0.0012081079510931944
+        },
+        {
+          "targetId": "heading4",
+          "targetLabel": "Heading 4",
+          "axis": "hue",
+          "magnitude": 0.00070448363410405
+        },
+        {
+          "targetId": "emphasis",
+          "targetLabel": "Bold and italic",
+          "axis": "lightness",
+          "magnitude": -0.0006176921368080384
+        },
+        {
+          "targetId": "emphasis",
+          "targetLabel": "Bold and italic",
+          "axis": "chroma",
+          "magnitude": -0.0004196325900661664
+        },
+        {
+          "targetId": "emphasis",
+          "targetLabel": "Bold and italic",
+          "axis": "hue",
+          "magnitude": -0.00021173645693008247
+        },
+        {
+          "targetId": "code",
+          "targetLabel": "Code",
+          "axis": "lightness",
+          "magnitude": 0.0016956255219215367
+        },
+        {
+          "targetId": "code",
+          "targetLabel": "Code",
+          "axis": "chroma",
+          "magnitude": -0.004150392747167484
+        },
+        {
+          "targetId": "code",
+          "targetLabel": "Code",
+          "axis": "hue",
+          "magnitude": -0.0032576609685335506
+        },
+        {
+          "targetId": "blockquote",
+          "targetLabel": "Blockquotes",
+          "axis": "lightness",
+          "magnitude": 0.007609204273719839
+        },
+        {
+          "targetId": "blockquote",
+          "targetLabel": "Blockquotes",
+          "axis": "chroma",
+          "magnitude": 0.018662395758448982
+        },
+        {
+          "targetId": "blockquote",
+          "targetLabel": "Blockquotes",
+          "axis": "hue",
+          "magnitude": -0.006957454155988142
+        }
+      ],
+      "before": {},
+      "after": {
+        "--background-primary": "#211c2e",
+        "--background-secondary": "#1b1625",
+        "--background-primary-alt": "#1c1a2b",
+        "--background-secondary-alt": "#161321",
+        "--interactive-accent": "#ed9cac",
+        "--interactive-accent-hover": "#ed9cac",
+        "--text-accent": "#ed9cac",
+        "--text-accent-hover": "#ed9cac",
+        "--h4-color": "#689d6a",
+        "--bold-color": "#d79921",
+        "--italic-color": "#d79921",
+        "--code-normal": "#85a598",
+        "--code-comment": "#ecdbb3",
+        "--code-keyword": "#d2879c",
+        "--code-string": "#99971b",
+        "--code-function": "#d89923",
+        "--blockquote-border-color": "#f09bab",
+        "--blockquote-color": "#fff2c3"
+      }
+    },
+    {
+      "id": "accepted-mq8dl3mx-bgft3q",
+      "parentId": null,
+      "acceptedAt": 1781114499752,
+      "samplerId": "localRgbBall",
+      "label": "Background alt · lightness +1.7%, chroma +0.8%, hue +0.2%",
+      "steps": [
+        {
+          "targetId": "backgroundAlt",
+          "targetLabel": "Background alt",
+          "axis": "lightness",
+          "magnitude": 0.01738227535000543
+        },
+        {
+          "targetId": "backgroundAlt",
+          "targetLabel": "Background alt",
+          "axis": "chroma",
+          "magnitude": 0.008174232624847018
+        },
+        {
+          "targetId": "backgroundAlt",
+          "targetLabel": "Background alt",
+          "axis": "hue",
+          "magnitude": 0.0018097384661459775
+        }
+      ],
+      "before": {},
+      "after": {
+        "--background-primary-alt": "#1b1a2a",
+        "--background-secondary-alt": "#141320"
+      }
+    },
+    {
+      "id": "accepted-mq8dlbjp-ibe7di",
+      "parentId": "accepted-mq8dl3mx-bgft3q",
+      "acceptedAt": 1781114510005,
+      "samplerId": "localRgbBall",
+      "label": "Background · lightness -1.3%, chroma +0.6%, hue +1.1%",
+      "steps": [
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "lightness",
+          "magnitude": -0.012721737139233852
+        },
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "chroma",
+          "magnitude": 0.0060548308702894115
+        },
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "hue",
+          "magnitude": 0.011006811659815567
+        }
+      ],
+      "before": {
+        "--background-primary-alt": "#1b1a2a",
+        "--background-secondary-alt": "#141320"
+      },
+      "after": {
+        "--background-primary-alt": "#1b1a2a",
+        "--background-secondary-alt": "#141320",
+        "--background-primary": "#1f1b2d",
+        "--background-secondary": "#191524"
+      }
+    },
+    {
+      "id": "accepted-mq97aa23-mpl4nm",
+      "parentId": null,
+      "acceptedAt": 1781164383339,
+      "samplerId": "localRgbBall",
+      "label": "Selection · lightness +0.8%, chroma -1.0%, hue -1.2%",
+      "steps": [
+        {
+          "targetId": "selection",
+          "targetLabel": "Selection",
+          "axis": "lightness",
+          "magnitude": 0.007967086027858259
+        },
+        {
+          "targetId": "selection",
+          "targetLabel": "Selection",
+          "axis": "chroma",
+          "magnitude": -0.010463001374981802
+        },
+        {
+          "targetId": "selection",
+          "targetLabel": "Selection",
+          "axis": "hue",
+          "magnitude": -0.01174983908273466
+        }
+      ],
+      "before": {},
+      "after": {
+        "--text-selection": "#e9a2b1",
+        "--text-selection-opaque": "#010101"
+      }
+    },
+    {
+      "id": "accepted-mq97mcyn-ier1vq",
+      "parentId": null,
+      "acceptedAt": 1781164946975,
+      "samplerId": "localRgbBall",
+      "label": "Background · lightness -0.6%, chroma +1.4%, hue +0.6%",
+      "steps": [
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "lightness",
+          "magnitude": -0.0058268796227943015
+        },
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "chroma",
+          "magnitude": 0.014107147582624331
+        },
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "hue",
+          "magnitude": 0.005784056948337005
+        }
+      ],
+      "before": {},
+      "after": {
+        "--background-primary": "#1e1c30",
+        "--background-secondary": "#1b1628"
+      }
+    },
+    {
+      "id": "accepted-mq97vr0c-u267ev",
+      "parentId": "accepted-mq97mcyn-ier1vq",
+      "acceptedAt": 1781165385084,
+      "samplerId": "localRgbBall",
+      "label": "Background · lightness -0.7%, chroma -1.6%, hue -0.1%",
+      "steps": [
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "lightness",
+          "magnitude": -0.007071810192031506
+        },
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "chroma",
+          "magnitude": -0.016293868005553446
+        },
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "hue",
+          "magnitude": -0.0008613552212277323
+        }
+      ],
+      "before": {
+        "--background-primary": "#1e1c30",
+        "--background-secondary": "#1b1628"
+      },
+      "after": {
+        "--background-primary": "#1d1c2b",
+        "--background-secondary": "#191623"
+      }
+    },
+    {
+      "id": "accepted-mqbm85fz-xnsbd8",
+      "parentId": null,
+      "acceptedAt": 1781310410639,
+      "samplerId": "singleAxis",
+      "label": "Background alt · lightness -0.8%",
+      "steps": [
+        {
+          "targetId": "backgroundAlt",
+          "targetLabel": "Background alt",
+          "axis": "lightness",
+          "magnitude": -0.008024304793956076
+        }
+      ],
+      "before": {},
+      "after": {
+        "--background-primary-alt": "#191725",
+        "--background-secondary-alt": "#15121f"
+      }
+    },
+    {
+      "id": "accepted-mqbn6xlp-izwc0y",
+      "parentId": "accepted-mqbm85fz-xnsbd8",
+      "acceptedAt": 1781312033437,
+      "samplerId": "singleAxis",
+      "label": "Links · hue -0.7%",
+      "steps": [
+        {
+          "targetId": "links",
+          "targetLabel": "Links",
+          "axis": "hue",
+          "magnitude": -0.007357445844163079
+        }
+      ],
+      "before": {
+        "--background-primary-alt": "#191725",
+        "--background-secondary-alt": "#15121f"
+      },
+      "after": {
+        "--background-primary-alt": "#191725",
+        "--background-secondary-alt": "#15121f",
+        "--link-color": "#eba0ae",
+        "--link-color-hover": "#eba0ae",
+        "--link-external-color": "#eba0ae"
+      }
+    },
+    {
+      "id": "accepted-mqdffgre-2hn0xr",
+      "parentId": "accepted-mqbn6xlp-izwc0y",
+      "acceptedAt": 1781419926938,
+      "samplerId": "singleAxis",
+      "label": "Background · chroma +1.7%",
+      "steps": [
+        {
+          "targetId": "background",
+          "targetLabel": "Background",
+          "axis": "chroma",
+          "magnitude": 0.017403267108265515
+        }
+      ],
+      "before": {
+        "--background-primary-alt": "#191725",
+        "--background-secondary-alt": "#15121f",
+        "--link-color": "#eba0ae",
+        "--link-color-hover": "#eba0ae",
+        "--link-external-color": "#eba0ae"
+      },
+      "after": {
+        "--background-primary-alt": "#191725",
+        "--background-secondary-alt": "#15121f",
+        "--link-color": "#eba0ae",
+        "--link-color-hover": "#eba0ae",
+        "--link-external-color": "#eba0ae",
+        "--background-primary": "#1e1d32",
+        "--background-secondary": "#1a172a"
+      }
+    },
+    {
+      "id": "accepted-ms0pgpjn-cg0red",
+      "parentId": "accepted-mpq94jxv-w9ndhr",
+      "acceptedAt": 1785004285523,
+      "samplerId": "singleAxis",
+      "label": "Code · lightness +0.7%",
+      "steps": [
+        {
+          "targetId": "code",
+          "targetLabel": "Code",
+          "axis": "lightness",
+          "magnitude": 0.007201841020116109
+        }
+      ],
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--code-normal": "#fff9ed",
+        "--code-comment": "#bfb4c2",
+        "--code-keyword": "#f6c3e8",
+        "--code-string": "#a7e4a2",
+        "--code-function": "#fae3b0"
+      }
+    },
+    {
+      "id": "accepted-msducxuf-z0kj4w",
+      "parentId": "accepted-ms0pgpjn-cg0red",
+      "acceptedAt": 1785798568023,
+      "samplerId": "singleAxis",
+      "label": "Code · lightness -1.3%",
+      "steps": [
+        {
+          "targetId": "code",
+          "targetLabel": "Code",
+          "axis": "lightness",
+          "magnitude": -0.013436686227462826
+        }
+      ],
+      "before": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--code-normal": "#fff9ed",
+        "--code-comment": "#bfb4c2",
+        "--code-keyword": "#f6c3e8",
+        "--code-string": "#a7e4a2",
+        "--code-function": "#fae3b0"
+      },
+      "after": {
+        "--background-primary": "#1e1d31",
+        "--background-secondary": "#181728",
+        "--background-primary-alt": "#191922",
+        "--background-secondary-alt": "#111218",
+        "--code-normal": "#fdf7eb",
+        "--code-comment": "#bdb2c0",
+        "--code-keyword": "#f4c1e6",
+        "--code-string": "#a5e2a0",
+        "--code-function": "#f8e1ae"
+      }
+    },
+    {
+      "id": "accepted-msf013p9-lwq5yj",
+      "parentId": "accepted-mqbm85fz-xnsbd8",
+      "acceptedAt": 1785868559613,
+      "samplerId": "singleAxis",
+      "label": "Background alt · lightness -1.9%",
+      "steps": [
+        {
+          "targetId": "backgroundAlt",
+          "targetLabel": "Background alt",
+          "axis": "lightness",
+          "magnitude": -0.019211187985294018
+        }
+      ],
+      "before": {
+        "--background-primary-alt": "#191725",
+        "--background-secondary-alt": "#15121f"
+      },
+      "after": {
+        "--background-primary-alt": "#161422",
+        "--background-secondary-alt": "#120f1c"
+      }
     }
   ],
-  "activeDecisionId": "accepted-mpq94jxv-w9ndhr"
+  "activeDecisionId": "accepted-msf013p9-lwq5yj"
 }

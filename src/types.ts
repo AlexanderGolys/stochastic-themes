@@ -33,6 +33,25 @@ export interface TargetSettings {
 
 export type TargetSettingsMap = Record<TargetId, TargetSettings>;
 
+/**
+ * Identifies the active distribution (pdf) over deformations. New experiments
+ * are added by registering another id here plus an entry in `SAMPLERS`; the
+ * rest of the pipeline is sampler-agnostic.
+ */
+export type SamplerId = "weightedJointGaussian" | "localRgbBall" | "singleAxis";
+
+export interface SamplerSettings {
+  /** Which deformation distribution is currently active. */
+  active: SamplerId;
+  /**
+   * Base sRGB-L2 displacement scale (the unit in which every magnitude below is
+   * measured). Roughly "how big a typical accepted nudge looks on screen".
+   */
+  rgbStep: number;
+  /** Variance scale `c` for the weight-conditioned joint Gaussian. */
+  jointScale: number;
+}
+
 export interface PluginSettings {
   proposeOnStartup: boolean;
   autoPropose: boolean;
@@ -40,6 +59,7 @@ export interface PluginSettings {
   timeoutMs: number;
   historyLimit: number;
   operatorRadii: OperatorRadii;
+  sampler: SamplerSettings;
   targets: TargetSettingsMap;
 }
 
@@ -53,32 +73,43 @@ export interface TargetGroup {
   operators: OperatorKind[];
 }
 
-export interface MutationDelta {
+export interface ColorOperator {
   operator: OperatorKind;
   amount: number;
 }
 
-export interface Proposal {
+/**
+ * One axis of one colour group moving by a signed sRGB-L2 magnitude. A
+ * deformation is a (sparse) vector of these over the R^3N grid of
+ * groups × {hue, chroma, lightness}.
+ */
+export interface DeformationStep {
+  targetId: TargetId;
+  targetLabel: string;
+  axis: OperatorKind;
+  magnitude: number;
+}
+
+/** Shared description of a sampled deformation, attached to proposals and history. */
+export interface DeformationRecord {
+  samplerId: SamplerId;
+  label: string;
+  steps: DeformationStep[];
+}
+
+export interface Proposal extends DeformationRecord {
   id: string;
   createdAt: number;
   expiresAt: number;
-  targetId: TargetId;
-  targetLabel: string;
   variables: string[];
-  operator: OperatorKind;
-  amount: number;
   before: Overlay;
   overlay: Overlay;
 }
 
-export interface AcceptedSnapshot {
+export interface AcceptedSnapshot extends DeformationRecord {
   id: string;
   parentId: string | null;
   acceptedAt: number;
-  targetId: TargetId;
-  targetLabel: string;
-  operator: OperatorKind;
-  amount: number;
   before: Overlay;
   after: Overlay;
 }

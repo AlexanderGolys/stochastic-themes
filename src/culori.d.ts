@@ -3,7 +3,12 @@ declare module "culori" {
     export interface CuloriColor {
         mode: string;
         alpha?: number;
-        [channel: string]: number | string | undefined;
+        l?: number;
+        c?: number;
+        h?: number;
+        r?: number;
+        g?: number;
+        b?: number;
     }
 
     export function parse(color: string): CuloriColor | undefined;
@@ -13,4 +18,3 @@ declare module "culori" {
 
     export function formatHex(color: CuloriColor): string;
 }
-

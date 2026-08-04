@@ -4,10 +4,18 @@ import { normalizePluginData } from "./data";
 import {
     activeDecisionSnapshot,
     activeOverlayForDecision,
-    decisionGraphNodes,
+    decisionPathInfo,
+    decisionStateDetails,
     decisionSubtreeIds,
+    decisionTreeLayout,
+    deleteDecisionSubtree,
+    duplicateDecision,
     latestDecisionId,
-    type DecisionGraphNode,
+    reRootDecision,
+    ROOT_DECISION_ID,
+    type DecisionPathInfo,
+    type DecisionStateDetails,
+    type DecisionTreeLayout,
 } from "./decision-graph";
 import {
     DECISION_GRAPH_VIEW_TYPE,
@@ -15,12 +23,11 @@ import {
 } from "./decision-graph-view";
 import { visibleMutationState } from "./display";
 import { acceptVisibleState, createProposal } from "./engine";
-import { themeExport } from "./exporter";
-import { uniformChoice } from "./random";
+import { snippetCss, themeExport } from "./exporter";
+import { randomId } from "./random";
 import { StochasticThemesSettingTab } from "./settings-tab";
 import { statusText } from "./status";
 import { StyleInjector } from "./style";
-import { eligibleTargets } from "./targets";
 import type { PluginData, Proposal } from "./types";
 
 export default class StochasticThemesPlugin extends Plugin {
@@ -29,6 +36,7 @@ export default class StochasticThemesPlugin extends Plugin {
     private injector = new StyleInjector();
     private proposal: Proposal | null = null;
     private intervalHandle: number | null = null;
+    private nextAutoProposeAt: number | null = null;
     private statusBarItemEl: HTMLElement | null = null;
     private effectsVisible = true;
 
@@ -128,28 +136,25 @@ export default class StochasticThemesPlugin extends Plugin {
             this.intervalHandle = null;
         }
 
-        if (!this.data.settings.autoPropose)
+        if (!this.data.settings.autoPropose) {
+            this.nextAutoProposeAt = null;
+            this.refreshDecisionGraphViews();
             return;
+        }
 
+        const interval = this.data.settings.intervalMs;
+        this.nextAutoProposeAt = Date.now() + interval;
         this.intervalHandle = window.setInterval(() => {
+            this.nextAutoProposeAt = Date.now() + interval;
             this.proposeNow(false);
-        }, this.data.settings.intervalMs);
+        }, interval);
         this.registerInterval(this.intervalHandle);
     }
 
     proposeNow(showNotice: boolean): boolean {
         const root = this.activeRoot();
-        const targets = eligibleTargets(root, this.data.settings);
-        const target = uniformChoice(targets);
-        if (!target) {
-            if (showNotice)
-                new Notice("No eligible Stochastic Themes targets are visible.");
-            return false;
-        }
-
         const proposal = createProposal({
             root,
-            target,
             settings: this.data.settings,
             committedOverlay: this.data.overlay,
             now: Date.now(),
@@ -157,13 +162,13 @@ export default class StochasticThemesPlugin extends Plugin {
 
         if (!proposal) {
             if (showNotice)
-                new Notice(`Could not mutate ${target.label}.`);
+                new Notice("No eligible Stochastic Themes colors to mutate.");
             return false;
         }
 
         this.setProposal(proposal);
         if (showNotice)
-            new Notice(`Proposed ${proposal.targetLabel} ${proposal.operator}.`);
+            new Notice(`Proposed ${proposal.label}.`);
         return true;
     }
 
@@ -245,7 +250,7 @@ export default class StochasticThemesPlugin extends Plugin {
         }
         this.refreshDecisionGraphViews();
         await this.savePluginData();
-        new Notice(`Undid ${selected.targetLabel} mutation.`);
+        new Notice(`Undid mutation: ${selected.label}.`);
     }
 
     async exportAdaptedTheme(): Promise<void> {
@@ -281,27 +286,184 @@ export default class StochasticThemesPlugin extends Plugin {
         this.effectsVisible = true;
         this.renderCurrentStyles();
         this.updateStatusBar();
+        this.refreshDecisionGraphViews();
     }
 
-    getDecisionGraphNodes(): DecisionGraphNode[] {
-        return decisionGraphNodes(this.data.history);
+    getDecisionTreeLayout(): DecisionTreeLayout {
+        return decisionTreeLayout(this.data.history);
     }
 
-    getSelectedDecisionId(): string | null {
-        return this.data.activeDecisionId;
+    getDecisionPathInfo(): DecisionPathInfo {
+        return decisionPathInfo(this.data.history, this.data.activeDecisionId);
     }
 
+    hasActiveProposal(): boolean {
+        return this.proposal !== null;
+    }
+
+    areEffectsVisible(): boolean {
+        return this.effectsVisible;
+    }
+
+    /** Milliseconds until the next automatic proposal, or null when auto is off. */
+    getAutoProposeCountdownMs(): number | null {
+        if (!this.data.settings.autoPropose || this.nextAutoProposeAt === null) {
+            return null;
+        }
+        return Math.max(0, this.nextAutoProposeAt - Date.now());
+    }
+
+    discardProposal(): void {
+        this.dropProposal(true);
+    }
+
+    toggleEffect(): void {
+        this.toggleCurrentEffect();
+    }
+
+    getSelectedDecisionId(): string {
+        return this.data.activeDecisionId ?? ROOT_DECISION_ID;
+    }
+
+    getDecisionStateDetails(): DecisionStateDetails {
+        return decisionStateDetails(
+            this.data.history,
+            this.data.activeDecisionId,
+            this.data.overlay,
+        );
+    }
+
+    /** Quietly restore a node's accepted state as the active checkpoint. */
     async selectDecisionState(decisionId: string): Promise<void> {
-        const overlay = activeOverlayForDecision(this.data.history, decisionId, this.data.overlay);
-        this.data.activeDecisionId = decisionId === "root" ? null : decisionId;
-        this.data.overlay = overlay;
+        this.restoreDecisionState(decisionId);
+        this.refreshDecisionGraphViews();
+        await this.savePluginData();
+        new Notice("Restored decision state.");
+    }
+
+    /** Restore a checkpoint and immediately sample a fresh branch from it. */
+    async resampleFromDecision(decisionId: string): Promise<void> {
+        this.restoreDecisionState(decisionId);
+        this.proposeNow(true);
+        this.refreshDecisionGraphViews();
+        await this.savePluginData();
+    }
+
+    private restoreDecisionState(decisionId: string): void {
+        this.data.activeDecisionId =
+            decisionId === ROOT_DECISION_ID ? null : decisionId;
+        this.data.overlay = this.activeOverlay();
+        this.proposal = null;
+        this.effectsVisible = true;
+        this.renderCurrentStyles();
+        this.updateStatusBar();
+    }
+
+    async deleteDecisionNode(decisionId: string): Promise<void> {
+        if (decisionId === ROOT_DECISION_ID) {
+            new Notice("The original state cannot be deleted.");
+            return;
+        }
+
+        const removed = decisionSubtreeIds(this.data.history, decisionId);
+        const target = activeDecisionSnapshot(this.data.history, decisionId);
+        this.data.history = deleteDecisionSubtree(this.data.history, decisionId);
+
+        if (this.data.activeDecisionId && removed.has(this.data.activeDecisionId)) {
+            this.data.activeDecisionId = target?.parentId ?? null;
+        }
+
+        await this.applyHistoryChange("Deleted decision branch.");
+    }
+
+    async duplicateDecisionNode(decisionId: string): Promise<void> {
+        const { history, newId } = duplicateDecision(
+            this.data.history,
+            decisionId,
+            () => randomId("accepted"),
+        );
+        if (!newId) {
+            new Notice("The original state cannot be duplicated.");
+            return;
+        }
+
+        this.data.history = history;
+        this.data.activeDecisionId = newId;
+        await this.applyHistoryChange("Duplicated decision node.");
+    }
+
+    async makeRootDecisionNode(decisionId: string): Promise<void> {
+        if (decisionId === ROOT_DECISION_ID) {
+            return;
+        }
+
+        const keep = decisionSubtreeIds(this.data.history, decisionId);
+        this.data.history = reRootDecision(this.data.history, decisionId);
+        if (this.data.activeDecisionId && !keep.has(this.data.activeDecisionId)) {
+            this.data.activeDecisionId = decisionId;
+        }
+
+        await this.applyHistoryChange("Re-rooted the decision tree.");
+    }
+
+    async hardReset(): Promise<void> {
+        this.data.history = [];
+        this.data.overlay = {};
+        this.data.activeDecisionId = null;
+        this.proposal = null;
+        this.effectsVisible = true;
+        this.injector.remove();
+        await this.removeSnippetFile();
+        this.renderCurrentStyles();
+        this.updateStatusBar();
+        this.refreshDecisionGraphViews();
+        await this.savePluginData();
+        new Notice("Hard reset: cleared all corrections.");
+    }
+
+    async saveSnippet(): Promise<void> {
+        if (Object.keys(this.data.overlay).length === 0) {
+            new Notice("No accepted color corrections to save.");
+            return;
+        }
+
+        const folder = normalizePath(`${this.app.vault.configDir}/snippets`);
+        await this.ensureFolder(folder);
+        await this.app.vault.adapter.write(
+            this.snippetPath(),
+            snippetCss(this.data.overlay, new Date()),
+        );
+        new Notice("Saved color correction snippet. Enable it in Appearance settings.");
+    }
+
+    async exportColorScheme(): Promise<void> {
+        await this.exportAdaptedTheme();
+    }
+
+    /** Recompute the overlay for the active node and persist a history edit. */
+    private async applyHistoryChange(notice: string): Promise<void> {
+        this.data.activeDecisionId ??= latestDecisionId(this.data.history);
+        this.data.overlay = this.activeOverlay();
         this.proposal = null;
         this.effectsVisible = true;
         this.renderCurrentStyles();
         this.updateStatusBar();
         this.refreshDecisionGraphViews();
         await this.savePluginData();
-        new Notice("Selected Stochastic Themes decision state.");
+        new Notice(notice);
+    }
+
+    private snippetPath(): string {
+        return normalizePath(
+            `${this.app.vault.configDir}/snippets/stochastic-themes.css`,
+        );
+    }
+
+    private async removeSnippetFile(): Promise<void> {
+        const path = this.snippetPath();
+        if (await this.app.vault.adapter.exists(path)) {
+            await this.app.vault.adapter.remove(path);
+        }
     }
 
     async openDecisionGraph(): Promise<void> {
@@ -321,6 +483,7 @@ export default class StochasticThemesPlugin extends Plugin {
         this.effectsVisible = !this.effectsVisible;
         this.renderCurrentStyles();
         this.updateStatusBar();
+        this.refreshDecisionGraphViews();
         new Notice(
             this.effectsVisible
                 ? "Showing Stochastic Themes effect."

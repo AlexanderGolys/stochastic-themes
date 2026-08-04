@@ -1,5 +1,4 @@
-import type { AcceptedSnapshot, OperatorKind, Proposal } from "./types";
-import { formatSignedRadiusValue, type RadiusKind } from "./settings-format";
+import type { AcceptedSnapshot, Proposal } from "./types";
 
 export function statusText(params: {
   proposal: Proposal | null;
@@ -8,11 +7,11 @@ export function statusText(params: {
 }): string {
   if (!params.effectsVisible) {
     if (params.proposal) {
-      return `ST: baseline (old), candidate hidden: ${changeText(params.proposal)}`;
+      return `ST: baseline (old), candidate hidden: ${params.proposal.label}`;
     }
 
     if (params.latestAccepted) {
-      return `ST: baseline (old), accepted hidden: ${changeText(params.latestAccepted)}`;
+      return `ST: baseline (old), accepted hidden: ${params.latestAccepted.label}`;
     }
 
     return "ST: off";
@@ -21,27 +20,12 @@ export function statusText(params: {
   const prefix = "ST:";
 
   if (params.proposal) {
-    return `${prefix} candidate (modified): ${changeText(params.proposal)}`;
+    return `${prefix} candidate (modified): ${params.proposal.label}`;
   }
 
   if (params.latestAccepted) {
-    return `${prefix} accepted (modified): ${changeText(params.latestAccepted)}`;
+    return `${prefix} accepted (modified): ${params.latestAccepted.label}`;
   }
 
   return "ST: seeking proposal";
-}
-
-function changeText(change: {
-  targetLabel: string;
-  operator: OperatorKind;
-  amount: number;
-}): string {
-  return `${change.targetLabel} ${change.operator} ${formatAmount(
-    change.operator,
-    change.amount,
-  )}`;
-}
-
-function formatAmount(operator: OperatorKind, amount: number): string {
-  return formatSignedRadiusValue(operator as RadiusKind, amount);
 }

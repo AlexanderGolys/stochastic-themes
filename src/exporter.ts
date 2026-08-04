@@ -1,6 +1,16 @@
 import { renderOverlayCss } from "./style";
 import type { Overlay, ThemeExport } from "./types";
 
+/** The colour-correction overlay as a standalone Obsidian CSS snippet. */
+export function snippetCss(overlay: Overlay, exportedAt: Date): string {
+  return [
+    "/* Stochastic Themes color correction.",
+    ` * Exported: ${exportedAt.toISOString()} */`,
+    "",
+    renderOverlayCss(overlay, null),
+  ].join("\n");
+}
+
 export function themeExport(params: {
   themeName: string;
   baseThemeName: string;
