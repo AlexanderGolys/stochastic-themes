@@ -94,7 +94,6 @@ export class DecisionGraphView extends ItemView {
     const deformationSection = this.contentEl.createDiv({ cls: "stochastic-themes-panel" });
     deformationSection.createEl("h4", { text: "Current deformation" });
     this.renderDeformationEditor(deformationSection);
-    this.renderControlBar(deformationSection);
 
     const distributionSection = this.contentEl.createDiv({ cls: "stochastic-themes-panel" });
     distributionSection.createEl("h4", { text: "Sampling distribution" });
@@ -104,6 +103,8 @@ export class DecisionGraphView extends ItemView {
     });
     this.distributionEl = distributionSection.createDiv();
     this.updateDistribution();
+
+    this.renderControlBar(this.contentEl);
   }
 
   private renderTreeGraph(
