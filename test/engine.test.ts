@@ -6,6 +6,7 @@ import {
   acceptProposal,
   acceptVisibleState,
   createProposalFromField,
+  samplingTargetStatuses,
   undoLastAccepted,
 } from "../src/engine";
 import { DEFAULT_SETTINGS } from "../src/settings";
@@ -121,7 +122,52 @@ describe("engine", () => {
     expect(accepted.accepted.steps).toEqual([]);
     expect(accepted.accepted.before).toEqual(accepted.accepted.after);
   });
+
+  it("keeps user weights independent of binary visibility", () => {
+    const root = document.createElement("div");
+    root.classList.add("markdown-preview-view");
+    const heading = document.createElement("h1");
+    root.appendChild(heading);
+    document.body.appendChild(root);
+    root.getBoundingClientRect = () => rect(0, 0, 100, 100);
+    heading.getBoundingClientRect = () => rect(10, 10, 12, 12);
+    const visibleSettings = structuredClone(DEFAULT_SETTINGS);
+    for (const target of Object.values(visibleSettings.targets)) target.mode = "off";
+    visibleSettings.targets.heading1 = { mode: "visible", weight: 2.7 };
+
+    const [small] = samplingTargetStatuses(root, visibleSettings, {
+      "--h1-color": "#a6e3a1",
+    });
+    const headingStatus = samplingTargetStatuses(root, visibleSettings, {
+      "--h1-color": "#a6e3a1",
+    }).find((status) => status.target.id === "heading1")!;
+    expect(small?.state).toBe("off");
+    expect(headingStatus.state).toBe("active");
+    expect(headingStatus.group?.weight).toBe(2.7);
+
+    heading.getBoundingClientRect = () => rect(10, 10, 90, 90);
+    const large = samplingTargetStatuses(root, visibleSettings, {
+      "--h1-color": "#a6e3a1",
+    }).find((status) => status.target.id === "heading1")!;
+    expect(large.state).toBe("active");
+    expect(large.group?.weight).toBe(2.7);
+    root.remove();
+  });
 });
+
+function rect(left: number, top: number, right: number, bottom: number): DOMRect {
+  return {
+    left,
+    top,
+    right,
+    bottom,
+    width: right - left,
+    height: bottom - top,
+    x: left,
+    y: top,
+    toJSON: () => ({}),
+  } as DOMRect;
+}
 
 function accentField(operators: OperatorKind[], value = "#a6e3a1"): ColorField {
   const color = parseOklchColor(value);

@@ -1,4 +1,4 @@
-import { converter, formatHex, parse } from "culori";
+import { converter, formatHex, formatHex8, parse } from "culori";
 
 import type { ColorOperator } from "./types";
 import {
@@ -20,6 +20,7 @@ export interface OklchColor {
     l: number;
     c: number;
     h: number;
+    alpha?: number;
 }
 
 export type OperatorProbabilities = Record<OperatorKind, number>;
@@ -69,6 +70,7 @@ export function parseOklchColor(value: string): OklchColor | null {
         l: oklch.l,
         c: oklch.c,
         h: typeof oklch.h === "number" ? oklch.h : 0,
+        alpha: typeof oklch.alpha === "number" ? clamp(oklch.alpha, 0, 1) : 1,
     };
 }
 
@@ -88,7 +90,11 @@ export function mutateOklch(color: OklchColor, operation: ColorOperator): OklchC
 
 export function formatOklchColor(color: OklchColor): string | null {
     const rgb = toRgb(color);
-    return rgb ? formatHex(rgb) : null;
+    if (!rgb)
+        return null;
+
+    const alpha = clamp(color.alpha ?? 1, 0, 1);
+    return alpha < 1 ? formatHex8({ ...rgb, alpha }) : formatHex(rgb);
 }
 
 /**
@@ -339,6 +345,7 @@ function clampOklch(color: OklchColor): OklchColor {
         l: clamp(color.l, OKLCH_CHANNEL_DOMAINS.lightness.min, OKLCH_CHANNEL_DOMAINS.lightness.max),
         c: clamp(color.c, OKLCH_CHANNEL_DOMAINS.chroma.min, OKLCH_CHANNEL_DOMAINS.chroma.max),
         h: normalizeHue(color.h),
+        alpha: color.alpha,
     };
 }
 

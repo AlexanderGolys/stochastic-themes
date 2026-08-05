@@ -6,6 +6,7 @@ import { TARGET_GROUPS } from "./targets";
 export const ROOT_DECISION_ID = "root";
 
 export interface DecisionSwatch {
+  variable: string;
   before: string | null;
   after: string | null;
 }
@@ -19,6 +20,8 @@ export interface DecisionGraphNode {
   depth: number;
   /** Colours this single step changed (before -> after), for an inline preview. */
   swatches: DecisionSwatch[];
+  /** Semantic groups changed by this node, used for compact graph styling. */
+  targetIds: TargetId[];
 }
 
 export interface DecisionTreeNode {
@@ -54,6 +57,7 @@ export function decisionGraphNodes(history: AcceptedSnapshot[]): DecisionGraphNo
       overlay: history[0]?.before ?? {},
       depth: 0,
       swatches: [],
+      targetIds: [],
     },
   ];
 
@@ -67,13 +71,26 @@ export function decisionGraphNodes(history: AcceptedSnapshot[]): DecisionGraphNo
       overlay: snapshot.after,
       depth: (nodes.find((node) => node.id === parentId)?.depth ?? 0) + 1,
       swatches: overlayDiff(snapshot.before, snapshot.after).map((change) => ({
+        variable: change.variable,
         before: change.before,
         after: change.after,
       })),
+      targetIds: snapshotTargetIds(snapshot),
     });
   }
 
   return nodes;
+}
+
+function snapshotTargetIds(snapshot: AcceptedSnapshot): TargetId[] {
+  const fromSteps = snapshot.steps.map((step) => step.targetId);
+  const changedVariables = new Set(
+    overlayDiff(snapshot.before, snapshot.after).map((change) => change.variable),
+  );
+  const inferred = TARGET_GROUPS
+    .filter((target) => target.variables.some((variable) => changedVariables.has(variable)))
+    .map((target) => target.id);
+  return [...new Set([...fromSteps, ...inferred])];
 }
 
 /** The decision forest as a nested tree rooted at the synthetic "Original" node. */

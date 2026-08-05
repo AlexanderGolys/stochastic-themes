@@ -71,6 +71,39 @@
   border-color: var(--text-error);
 }
 
+.stochastic-themes-sampling-help {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  margin: 0 0 8px;
+}
+
+.stochastic-themes-sampling-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stochastic-themes-sampling-group {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 8px;
+}
+
+.stochastic-themes-sampling-label {
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+
+.stochastic-themes-sampling-weight {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
+
 /* History rendered as an actual node-and-edge tree. */
 .stochastic-themes-tree-scroll {
   overflow-x: auto;
@@ -108,11 +141,20 @@
   padding: 0;
   position: absolute;
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+  background: var(--background-secondary);
 }
 
 .stochastic-themes-graph-marker.is-root {
+  background: #f2c94c;
+  border-color: #b58b00;
+  color: #211d10;
+  text-shadow: none;
+}
+
+.stochastic-themes-graph-marker.is-outline-color {
   background: var(--background-secondary);
-  color: var(--text-muted);
+  border-width: 3px;
+  color: var(--text-normal);
   text-shadow: none;
 }
 
@@ -216,6 +258,7 @@
   justify-content: space-between;
   margin-top: 12px;
   padding-top: 12px;
+  position: static;
 }
 
 .stochastic-themes-control-buttons {
@@ -304,4 +347,189 @@
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
   overflow-wrap: anywhere;
+}
+
+/* Root/parent change previews. */
+.stochastic-themes-preview-block + .stochastic-themes-preview-block {
+  margin-top: 12px;
+}
+
+.stochastic-themes-change-glyphs {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.stochastic-themes-change-glyph-item {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 46px;
+}
+
+.stochastic-themes-change-glyph {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: grid;
+  flex: 0 0 auto;
+  padding: 3px;
+  place-items: stretch;
+}
+
+.stochastic-themes-change-glyph-gap {
+  background: var(--background-primary);
+  border-radius: 50%;
+  display: grid;
+  padding: 2px;
+  place-items: stretch;
+}
+
+.stochastic-themes-change-glyph-core {
+  border-radius: 50%;
+  min-height: 100%;
+  min-width: 100%;
+}
+
+.stochastic-themes-change-glyph-label {
+  color: var(--text-muted);
+  font-size: 9px;
+  max-width: 64px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Three-axis proposal editor and distribution controls. */
+.stochastic-themes-editor-layout,
+.stochastic-themes-distribution-layout {
+  align-items: start;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(74px, auto);
+}
+
+.stochastic-themes-deformation-groups,
+.stochastic-themes-distribution-active {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stochastic-themes-deformation-group {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 7px;
+  padding: 7px;
+}
+
+.stochastic-themes-deformation-heading {
+  align-items: center;
+  display: flex;
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.stochastic-themes-icon-button,
+.stochastic-themes-name-button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  height: auto;
+  padding: 1px 3px;
+}
+
+.stochastic-themes-icon-button:hover,
+.stochastic-themes-name-button:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.stochastic-themes-axis-row,
+.stochastic-themes-weight-row {
+  align-items: center;
+  display: grid;
+  gap: 5px;
+}
+
+.stochastic-themes-axis-row {
+  grid-template-columns: 12px minmax(52px, 1fr) 42px;
+}
+
+.stochastic-themes-axis-row label,
+.stochastic-themes-weight-row label,
+.stochastic-themes-axis-value {
+  font-size: var(--font-ui-smaller);
+}
+
+.stochastic-themes-axis-row input,
+.stochastic-themes-weight-row input {
+  min-width: 0;
+  width: 100%;
+}
+
+.stochastic-themes-axis-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stochastic-themes-dormant-groups,
+.stochastic-themes-distribution-names {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stochastic-themes-mini-title {
+  color: var(--text-faint);
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  margin-bottom: 2px;
+  text-transform: uppercase;
+}
+
+.stochastic-themes-name-button {
+  justify-content: flex-start;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stochastic-themes-weight-row {
+  grid-template-columns: minmax(58px, 0.8fr) minmax(60px, 1fr) 28px;
+}
+
+.stochastic-themes-target-name {
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stochastic-themes-target-name.is-off {
+  color: var(--text-faint);
+}
+
+@media (max-width: 360px) {
+  .stochastic-themes-editor-layout,
+  .stochastic-themes-distribution-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .stochastic-themes-dormant-groups,
+  .stochastic-themes-distribution-names {
+    flex-flow: row wrap;
+  }
 }

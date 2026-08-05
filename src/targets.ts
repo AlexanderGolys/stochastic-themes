@@ -1,16 +1,4 @@
-import type { PluginSettings, TargetGroup, TargetId } from "./types";
-
-// Rough prominence baselines for groups that paint broad surfaces and have no
-// selectors to measure. Everything else is measured by visible on-screen area,
-// so these are only a floor. Tune freely — prominence is just the weight that
-// the joint sampler conditions on.
-const STRUCTURAL_PROMINENCE: Partial<Record<TargetId, number>> = {
-  background: 1,
-  backgroundAlt: 0.5,
-  accent: 0.12,
-  selection: 0.06,
-  border: 0.08,
-};
+import type { PluginSettings, TargetGroup } from "./types";
 
 export const TARGET_GROUPS: TargetGroup[] = [
   {
@@ -208,65 +196,41 @@ export function eligibleTargets(
   settings: PluginSettings,
 ): TargetGroup[] {
   return TARGET_GROUPS.filter((target) => {
-    if (!settings.targets[target.id]?.enabled) {
+    const mode = settings.targets[target.id]?.mode ?? "off";
+    if (mode === "off") {
       return false;
     }
-
-    if (target.structural) {
-      return true;
-    }
-
-    return target.selectors?.some((selector) => hasVisibleElement(root, selector)) ?? false;
+    return mode === "always" || targetIsVisible(root, target);
   });
 }
 
 /** Every target the user has switched on, regardless of current visibility. */
 export function enabledTargets(settings: PluginSettings): TargetGroup[] {
-  return TARGET_GROUPS.filter((target) => settings.targets[target.id]?.enabled);
+  return TARGET_GROUPS.filter((target) => settings.targets[target.id]?.mode !== "off");
 }
 
-/**
- * How prominent the target currently is on screen, as a soft weight in roughly
- * [0, 1]. Replaces the old hard "is any element visible" gate: an off-screen
- * group simply gets weight ~0 and is never perturbed, instead of being silently
- * dropped. Visible groups are weighted by the fraction of the viewport they
- * paint, so the joint sampler can co-move colours of comparable prominence.
- */
-export function targetProminence(target: TargetGroup, root: ParentNode): number {
-  const measured = measuredAreaFraction(root, target);
-  const baseline = STRUCTURAL_PROMINENCE[target.id] ?? 0;
-  return Math.max(measured, baseline);
+export function targetIsVisible(root: ParentNode, target: TargetGroup): boolean {
+  return target.selectors?.some((selector) => hasVisibleElement(root, selector)) ?? false;
 }
 
-function measuredAreaFraction(root: ParentNode, target: TargetGroup): number {
-  const viewport = (window.innerWidth || 0) * (window.innerHeight || 0);
-  if (viewport <= 0) {
-    return 0;
-  }
-
-  let area = 0;
-  for (const selector of target.selectors ?? []) {
-    for (const element of Array.from(root.querySelectorAll(selector))) {
-      if (element instanceof HTMLElement && isVisible(element)) {
-        area += visibleArea(element);
-      }
-    }
-  }
-
-  return Math.min(1, area / viewport);
-}
-
-function visibleArea(element: HTMLElement): number {
+function visibleArea(element: HTMLElement, root: ParentNode = document.body): number {
   const rect = element.getBoundingClientRect();
-  const width = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
-  const height = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+  const rootRect = root instanceof HTMLElement
+    ? root.getBoundingClientRect()
+    : { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  const left = Math.max(rect.left, rootRect.left, 0);
+  const right = Math.min(rect.right, rootRect.right, window.innerWidth);
+  const top = Math.max(rect.top, rootRect.top, 0);
+  const bottom = Math.min(rect.bottom, rootRect.bottom, window.innerHeight);
+  const width = Math.max(0, right - left);
+  const height = Math.max(0, bottom - top);
   return width * height;
 }
 
 export function hasVisibleElement(root: ParentNode, selector: string): boolean {
   const elements = root.querySelectorAll(selector);
   for (const element of Array.from(elements)) {
-    if (element instanceof HTMLElement && isVisible(element)) {
+    if (element instanceof HTMLElement && isVisible(element, root)) {
       return true;
     }
   }
@@ -280,7 +244,7 @@ export function findRepresentativeElement(
   for (const selector of target.selectors ?? []) {
     const elements = root.querySelectorAll(selector);
     for (const element of Array.from(elements)) {
-      if (element instanceof HTMLElement && isVisible(element)) {
+      if (element instanceof HTMLElement && isVisible(element, root)) {
         return element;
       }
     }
@@ -289,19 +253,11 @@ export function findRepresentativeElement(
   return root instanceof HTMLElement ? root : document.body;
 }
 
-function isVisible(element: HTMLElement): boolean {
+function isVisible(element: HTMLElement, root: ParentNode = document.body): boolean {
   const style = window.getComputedStyle(element);
   if (style.display === "none" || style.visibility === "hidden") {
     return false;
   }
 
-  const rect = element.getBoundingClientRect();
-  return (
-    rect.width > 0 &&
-    rect.height > 0 &&
-    rect.bottom >= 0 &&
-    rect.right >= 0 &&
-    rect.top <= window.innerHeight &&
-    rect.left <= window.innerWidth
-  );
+  return visibleArea(element, root) >= 4;
 }

@@ -21,20 +21,48 @@ import {
     DECISION_GRAPH_VIEW_TYPE,
     DecisionGraphView,
 } from "./decision-graph-view";
+import {
+    describeDeformation,
+    groupMagnitudesFromSteps,
+    realizeDeformation,
+    type AxisMagnitudes,
+    type GroupMagnitudes,
+} from "./deform";
 import { visibleMutationState } from "./display";
-import { acceptVisibleState, createProposal } from "./engine";
+import {
+    acceptVisibleState,
+    buildColorField,
+    createProposal,
+    samplingTargetStatuses,
+    type SamplingTargetStatus,
+} from "./engine";
 import { snippetCss, themeExport } from "./exporter";
 import { randomId } from "./random";
 import { StochasticThemesSettingTab } from "./settings-tab";
 import { statusText } from "./status";
 import { StyleInjector } from "./style";
-import type { PluginData, Proposal } from "./types";
+import { TARGET_GROUPS } from "./targets";
+import type {
+    OperatorKind,
+    PluginData,
+    Proposal,
+    TargetGroup,
+    TargetId,
+} from "./types";
+
+export interface DeformationEditorGroup {
+    target: TargetGroup;
+    magnitudes: AxisMagnitudes;
+}
 
 export default class StochasticThemesPlugin extends Plugin {
     data: PluginData = normalizePluginData(null);
 
     private injector = new StyleInjector();
     private proposal: Proposal | null = null;
+    private proposalMagnitudes: GroupMagnitudes = new Map();
+    private proposalEditorGroups = new Set<TargetId>();
+    private lastMarkdownRoot: ParentNode | null = null;
     private intervalHandle: number | null = null;
     private nextAutoProposeAt: number | null = null;
     private statusBarItemEl: HTMLElement | null = null;
@@ -44,6 +72,8 @@ export default class StochasticThemesPlugin extends Plugin {
         this.data = normalizePluginData(await this.loadData());
         this.data.activeDecisionId ??= latestDecisionId(this.data.history);
         this.data.overlay = this.activeOverlay();
+        this.lastMarkdownRoot =
+            this.app.workspace.getActiveViewOfType(MarkdownView)?.containerEl ?? null;
         this.renderCurrentStyles();
         this.statusBarItemEl = this.addStatusBarItem();
         this.updateStatusBar();
@@ -52,6 +82,10 @@ export default class StochasticThemesPlugin extends Plugin {
             DECISION_GRAPH_VIEW_TYPE,
             (leaf) => new DecisionGraphView(leaf, this),
         );
+        this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
+            if (leaf?.view instanceof MarkdownView)
+                this.lastMarkdownRoot = leaf.view.containerEl;
+        }));
 
         this.addCommand({
             id: "propose-now",
@@ -65,7 +99,7 @@ export default class StochasticThemesPlugin extends Plugin {
             id: "accept-proposal",
             name: "Accept current color state and continue",
             checkCallback: (checking) => {
-                if (!this.proposal)
+                if (!this.canAcceptProposal())
                     return false;
                 if (!checking)
                     void this.acceptCurrentProposal();
@@ -156,7 +190,10 @@ export default class StochasticThemesPlugin extends Plugin {
         const proposal = createProposal({
             root,
             settings: this.data.settings,
-            committedOverlay: this.data.overlay,
+            committedOverlay: {
+                ...(this.proposal?.before ?? {}),
+                ...this.data.overlay,
+            },
             now: Date.now(),
         });
 
@@ -173,7 +210,7 @@ export default class StochasticThemesPlugin extends Plugin {
     }
 
     async acceptCurrentProposal(): Promise<void> {
-        if (!this.proposal) {
+        if (!this.proposal || !this.canAcceptProposal()) {
             new Notice("No active Stochastic Themes proposal.");
             return;
         }
@@ -192,7 +229,7 @@ export default class StochasticThemesPlugin extends Plugin {
         this.data.overlay = result.overlay;
         this.data.history = result.history;
         this.data.activeDecisionId = result.accepted.id;
-        this.proposal = null;
+        this.clearProposal();
         this.effectsVisible = true;
         if (!this.proposeNow(false)) {
             this.renderCurrentStyles();
@@ -214,9 +251,15 @@ export default class StochasticThemesPlugin extends Plugin {
         }
 
         const dropped = this.proposal;
-        this.proposal = null;
+        const droppedMagnitudes = new Map(
+            [...this.proposalMagnitudes].map(([id, axes]) => [id, { ...axes }]),
+        );
+        const droppedGroups = new Set(this.proposalEditorGroups);
+        this.clearProposal();
         if (!this.proposeNow(false)) {
             this.proposal = dropped;
+            this.proposalMagnitudes = droppedMagnitudes;
+            this.proposalEditorGroups = droppedGroups;
             this.renderCurrentStyles();
             this.updateStatusBar();
             return;
@@ -242,7 +285,7 @@ export default class StochasticThemesPlugin extends Plugin {
         );
         this.data.activeDecisionId = selected.parentId;
         this.data.overlay = this.activeOverlay();
-        this.proposal = null;
+        this.clearProposal();
         this.effectsVisible = true;
         if (!this.proposeNow(false)) {
             this.renderCurrentStyles();
@@ -283,6 +326,8 @@ export default class StochasticThemesPlugin extends Plugin {
 
     private setProposal(proposal: Proposal): void {
         this.proposal = proposal;
+        this.proposalMagnitudes = groupMagnitudesFromSteps(proposal.steps);
+        this.proposalEditorGroups = new Set(this.proposalMagnitudes.keys());
         this.effectsVisible = true;
         this.renderCurrentStyles();
         this.updateStatusBar();
@@ -295,6 +340,76 @@ export default class StochasticThemesPlugin extends Plugin {
 
     getDecisionPathInfo(): DecisionPathInfo {
         return decisionPathInfo(this.data.history, this.data.activeDecisionId);
+    }
+
+    getSamplingTargetStatuses(): SamplingTargetStatus[] {
+        return samplingTargetStatuses(
+            this.activeRoot(),
+            this.data.settings,
+            this.data.overlay,
+        );
+    }
+
+    getDeformationEditorGroups(): DeformationEditorGroup[] {
+        return [...this.proposalEditorGroups].flatMap((targetId) => {
+            const target = TARGET_GROUPS.find((candidate) => candidate.id === targetId);
+            return target
+                ? [{ target, magnitudes: { ...(this.proposalMagnitudes.get(targetId) ?? {}) } }]
+                : [];
+        });
+    }
+
+    addDeformationGroup(targetId: TargetId): void {
+        const available = this.getSamplingTargetStatuses().some(
+            (status) => status.target.id === targetId && status.state === "active",
+        );
+        if (!available || this.proposalEditorGroups.has(targetId))
+            return;
+        this.proposalEditorGroups.add(targetId);
+        this.proposalMagnitudes.set(targetId, {});
+        this.rebuildEditedProposal(true);
+    }
+
+    removeDeformationGroup(targetId: TargetId): void {
+        this.proposalEditorGroups.delete(targetId);
+        this.proposalMagnitudes.delete(targetId);
+        if (this.proposalEditorGroups.size === 0) {
+            this.clearProposal();
+            this.renderCurrentStyles();
+            this.updateStatusBar();
+            this.refreshDecisionGraphViews();
+            return;
+        }
+        this.rebuildEditedProposal(true);
+    }
+
+    setDeformationMagnitude(
+        targetId: TargetId,
+        axis: OperatorKind,
+        magnitude: number,
+    ): void {
+        if (!this.proposalEditorGroups.has(targetId) || !Number.isFinite(magnitude))
+            return;
+        const limit = this.getDeformationSliderLimit();
+        const axes = this.proposalMagnitudes.get(targetId) ?? {};
+        axes[axis] = Math.max(-limit, Math.min(limit, magnitude));
+        this.proposalMagnitudes.set(targetId, axes);
+        this.rebuildEditedProposal(false);
+    }
+
+    async setTargetWeight(targetId: TargetId, weight: number): Promise<void> {
+        if (!Number.isFinite(weight) || weight <= 0)
+            return;
+        this.data.settings.targets[targetId].weight = weight;
+        await this.savePluginData();
+    }
+
+    getDeformationSliderLimit(): number {
+        return this.data.settings.sampler.rgbStep * 2;
+    }
+
+    canAcceptProposal(): boolean {
+        return (this.proposal?.variables.length ?? 0) > 0;
     }
 
     hasActiveProposal(): boolean {
@@ -353,7 +468,7 @@ export default class StochasticThemesPlugin extends Plugin {
         this.data.activeDecisionId =
             decisionId === ROOT_DECISION_ID ? null : decisionId;
         this.data.overlay = this.activeOverlay();
-        this.proposal = null;
+        this.clearProposal();
         this.effectsVisible = true;
         this.renderCurrentStyles();
         this.updateStatusBar();
@@ -410,7 +525,7 @@ export default class StochasticThemesPlugin extends Plugin {
         this.data.history = [];
         this.data.overlay = {};
         this.data.activeDecisionId = null;
-        this.proposal = null;
+        this.clearProposal();
         this.effectsVisible = true;
         this.injector.remove();
         await this.removeSnippetFile();
@@ -444,7 +559,7 @@ export default class StochasticThemesPlugin extends Plugin {
     private async applyHistoryChange(notice: string): Promise<void> {
         this.data.activeDecisionId ??= latestDecisionId(this.data.history);
         this.data.overlay = this.activeOverlay();
-        this.proposal = null;
+        this.clearProposal();
         this.effectsVisible = true;
         this.renderCurrentStyles();
         this.updateStatusBar();
@@ -492,7 +607,46 @@ export default class StochasticThemesPlugin extends Plugin {
     }
 
     private activeRoot(): ParentNode {
-        return this.app.workspace.getActiveViewOfType(MarkdownView)?.containerEl ?? document.body;
+        const active = this.app.workspace.getActiveViewOfType(MarkdownView)?.containerEl;
+        if (active) {
+            this.lastMarkdownRoot = active;
+            return active;
+        }
+        return this.lastMarkdownRoot ?? document.body;
+    }
+
+    private rebuildEditedProposal(refreshView: boolean): void {
+        const now = Date.now();
+        const realized = realizeDeformation(
+            buildColorField(this.activeRoot(), this.data.settings, {
+                ...(this.proposal?.before ?? {}),
+                ...this.data.overlay,
+            }),
+            this.proposalMagnitudes,
+        );
+        const previous = this.proposal;
+        this.proposal = {
+            id: previous?.id ?? randomId("proposal"),
+            createdAt: previous?.createdAt ?? now,
+            expiresAt: now + this.data.settings.timeoutMs,
+            samplerId: previous?.samplerId ?? this.data.settings.sampler.active,
+            label: describeDeformation(realized.steps),
+            steps: realized.steps,
+            variables: realized.variables,
+            before: realized.before,
+            overlay: realized.overlay,
+        };
+        this.effectsVisible = true;
+        this.renderCurrentStyles();
+        this.updateStatusBar();
+        if (refreshView)
+            this.refreshDecisionGraphViews();
+    }
+
+    private clearProposal(): void {
+        this.proposal = null;
+        this.proposalMagnitudes.clear();
+        this.proposalEditorGroups.clear();
     }
 
     private currentThemeName(): string {

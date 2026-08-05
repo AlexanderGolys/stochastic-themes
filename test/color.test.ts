@@ -29,6 +29,16 @@ describe("color helpers", () => {
     expect(next).not.toBe("#a6e3a1");
   });
 
+  it("preserves alpha while mutating translucent colors", () => {
+    const next = mutateColor("rgba(222, 100, 120, 0.25)", {
+      operator: "lightness",
+      amount: 0.02,
+    });
+
+    expect(next).toMatch(/^#[0-9a-f]{8}$/);
+    expect(next?.slice(-2)).toBe("40");
+  });
+
   it("rejects non-color values", () => {
     expect(mutateColor("inherit", { operator: "hue", amount: 10 })).toBeNull();
     expect(mutateColor("var(--text-normal)", { operator: "hue", amount: 10 })).toBeNull();

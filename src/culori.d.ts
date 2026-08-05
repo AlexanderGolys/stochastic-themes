@@ -17,4 +17,6 @@ declare module "culori" {
         (color: CuloriColor | string) => CuloriColor | undefined;
 
     export function formatHex(color: CuloriColor): string;
+
+    export function formatHex8(color: CuloriColor): string;
 }

@@ -78,6 +78,18 @@ export interface RealizedDeformation {
 // sRGB displacement is measured relative to the state just before it moves.
 const AXIS_ORDER: OperatorKind[] = ["lightness", "chroma", "hue"];
 
+export function groupMagnitudesFromSteps(
+  steps: DeformationStep[],
+): GroupMagnitudes {
+  const magnitudes: GroupMagnitudes = new Map();
+  for (const step of steps) {
+    const axes = magnitudes.get(step.targetId) ?? {};
+    axes[step.axis] = step.magnitude;
+    magnitudes.set(step.targetId, axes);
+  }
+  return magnitudes;
+}
+
 /**
  * Turn sampled per-group magnitudes into a concrete overlay. Every colour in a
  * group is moved by the *same* sRGB magnitude on each axis, so the group shifts
@@ -153,7 +165,8 @@ function noticeableMagnitude(
   return random.next() < 0.5 ? -radius : radius;
 }
 
-function visibleGroups(field: ColorField): FieldGroup[] {
+/** Exact field projection available to every sampler and diagnostic view. */
+export function samplerEligibleGroups(field: ColorField): FieldGroup[] {
   return field.groups.filter(
     (group) => group.weight > 0 && group.colors.length > 0,
   );
@@ -164,7 +177,7 @@ function pickGroupByWeight(
   random: RandomSource,
 ): FieldGroup | null {
   return weightedChoice(
-    visibleGroups(field).map((group) => ({ value: group, weight: group.weight })),
+    samplerEligibleGroups(field).map((group) => ({ value: group, weight: group.weight })),
     random,
   );
 }
@@ -181,7 +194,7 @@ const singleAxis: DeformationSampler = {
   description:
     "Nudge one visible colour group along one axis (hue / saturation / brightness) by up to the sRGB step.",
   sample(field, settings, random) {
-    const group = uniformChoice(visibleGroups(field), random);
+    const group = uniformChoice(samplerEligibleGroups(field), random);
     const representative = group?.colors[0]?.color;
     if (!group || !representative) {
       return null;
@@ -249,9 +262,7 @@ const weightedJointGaussian: DeformationSampler = {
   description:
     "Pick a primary group by prominence, then co-move groups of similar prominence. Background stays put unless it is itself primary.",
   sample(field, settings, random) {
-    const groups = field.groups.filter(
-      (group) => group.weight > 0 && group.colors.length > 0,
-    );
+    const groups = samplerEligibleGroups(field);
     if (groups.length === 0) {
       return null;
     }

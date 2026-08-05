@@ -28,6 +28,7 @@ describe("decision graph helpers", () => {
       ["b", "a"],
       ["c", "a"],
     ]);
+    expect(decisionGraphNodes(history)[1]?.targetIds).toEqual(["accent"]);
   });
 
   it("resolves the selected branch overlay", () => {

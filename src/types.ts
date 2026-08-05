@@ -27,8 +27,13 @@ export interface OperatorRadii {
   lightness: number;
 }
 
+export type TargetMode = "always" | "visible" | "off";
+export type SamplingTargetState = "active" | "inactive" | "off";
+
 export interface TargetSettings {
-  enabled: boolean;
+  mode: TargetMode;
+  /** Relative sampling probability after the visibility gate succeeds. */
+  weight: number;
 }
 
 export type TargetSettingsMap = Record<TargetId, TargetSettings>;

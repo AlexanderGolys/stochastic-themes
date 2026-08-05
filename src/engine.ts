@@ -8,17 +8,26 @@ import {
 } from "./deform";
 import { mathRandom, randomId, type RandomSource } from "./random";
 import { resolveTargetVariables } from "./resolver";
-import { enabledTargets, targetProminence } from "./targets";
+import { TARGET_GROUPS, targetIsVisible } from "./targets";
 import type {
   AcceptedSnapshot,
   Overlay,
   PluginSettings,
   Proposal,
+  SamplingTargetState,
+  TargetGroup,
 } from "./types";
+
+export interface SamplingTargetStatus {
+  target: TargetGroup;
+  state: SamplingTargetState;
+  weight: number;
+  group: FieldGroup | null;
+}
 
 /**
  * Resolve the current R^3N colour state: one {@link FieldGroup} per enabled
- * target, carrying its live colours and an on-screen prominence weight. Pure DOM
+ * target, carrying its live colours and its user-controlled sampling weight. Pure DOM
  * reads — the sampling that follows is decoupled and side-effect free.
  */
 export function buildColorField(
@@ -26,26 +35,54 @@ export function buildColorField(
   settings: PluginSettings,
   committedOverlay: Overlay,
 ): ColorField {
-  const groups: FieldGroup[] = [];
+  return {
+    groups: samplingTargetStatuses(root, settings, committedOverlay)
+      .flatMap((status) => status.state === "active" && status.group ? [status.group] : []),
+  };
+}
 
-  for (const target of enabledTargets(settings)) {
-    const resolved = resolveTargetVariables(root, target, committedOverlay);
-    const colors = resolved.flatMap((item) => {
-      if (!item.value) {
-        return [];
-      }
-      const color = parseOklchColor(item.value);
-      return color ? [{ variable: item.variable, value: item.value, color }] : [];
-    });
-
-    if (colors.length === 0) {
-      continue;
+export function samplingTargetStatuses(
+  root: ParentNode,
+  settings: PluginSettings,
+  committedOverlay: Overlay,
+): SamplingTargetStatus[] {
+  return TARGET_GROUPS.map((target) => {
+    const targetSettings = settings.targets[target.id];
+    if (targetSettings.mode === "off") {
+      return { target, state: "off", weight: targetSettings.weight, group: null };
     }
 
-    groups.push({ target, colors, weight: targetProminence(target, root) });
-  }
+    const isDetected = targetSettings.mode === "always" || targetIsVisible(root, target);
+    if (!isDetected) {
+      return { target, state: "inactive", weight: targetSettings.weight, group: null };
+    }
 
-  return { groups };
+    const group = resolveFieldGroup(root, target, committedOverlay, targetSettings.weight);
+    return {
+      target,
+      state: group ? "active" : "inactive",
+      weight: targetSettings.weight,
+      group,
+    };
+  });
+}
+
+function resolveFieldGroup(
+  root: ParentNode,
+  target: TargetGroup,
+  committedOverlay: Overlay,
+  weight: number,
+): FieldGroup | null {
+  const resolved = resolveTargetVariables(root, target, committedOverlay);
+  const colors = resolved.flatMap((item) => {
+    if (!item.value) {
+      return [];
+    }
+    const color = parseOklchColor(item.value);
+    return color ? [{ variable: item.variable, value: item.value, color }] : [];
+  });
+
+  return colors.length > 0 ? { target, colors, weight } : null;
 }
 
 /** Sample and realize a deformation over an already-built field (DOM-free). */
@@ -122,7 +159,7 @@ export function acceptProposal(params: {
     samplerId: params.proposal.samplerId,
     label: params.proposal.label,
     steps: params.proposal.steps,
-    before: { ...params.committedOverlay },
+    before: { ...params.proposal.before, ...params.committedOverlay },
     after: overlay,
   };
 

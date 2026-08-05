@@ -2,6 +2,7 @@ import type {
   PluginSettings,
   SamplerId,
   TargetId,
+  TargetMode,
   TargetSettingsMap,
 } from "./types";
 
@@ -31,9 +32,23 @@ export const TARGET_IDS: TargetId[] = [
   "checkboxes",
 ];
 
+const ALWAYS_TARGET_IDS = new Set<TargetId>([
+  "background",
+  "backgroundAlt",
+  "accent",
+  "selection",
+  "border",
+]);
+
+const TARGET_MODES: TargetMode[] = ["always", "visible", "off"];
+
+export function defaultTargetMode(id: TargetId): TargetMode {
+  return ALWAYS_TARGET_IDS.has(id) ? "always" : "visible";
+}
+
 function defaultTargets(): TargetSettingsMap {
   return Object.fromEntries(
-    TARGET_IDS.map((id) => [id, { enabled: true }]),
+    TARGET_IDS.map((id) => [id, { mode: defaultTargetMode(id), weight: 1 }]),
   ) as TargetSettingsMap;
 }
 
@@ -106,7 +121,14 @@ export function normalizeSettings(value: unknown): PluginSettings {
         const target = isRecord(incomingTargets[id])
           ? incomingTargets[id]
           : undefined;
-        return [id, { enabled: asBoolean(target?.enabled, true) }];
+        const legacyEnabled = asBoolean(target?.enabled, true);
+        return [id, {
+          mode: asTargetMode(
+            target?.mode,
+            legacyEnabled ? defaultTargetMode(id) : "off",
+          ),
+          weight: asPositiveNumber(target?.weight, 1),
+        }];
       }),
     ) as TargetSettingsMap,
   };
@@ -119,6 +141,12 @@ function asBoolean(value: unknown, fallback: boolean): boolean {
 function asSamplerId(value: unknown, fallback: SamplerId): SamplerId {
   return typeof value === "string" && SAMPLER_IDS.includes(value as SamplerId)
     ? (value as SamplerId)
+    : fallback;
+}
+
+function asTargetMode(value: unknown, fallback: TargetMode): TargetMode {
+  return typeof value === "string" && TARGET_MODES.includes(value as TargetMode)
+    ? (value as TargetMode)
     : fallback;
 }
 

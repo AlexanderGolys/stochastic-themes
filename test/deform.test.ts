@@ -5,6 +5,7 @@ import {
   SAMPLERS,
   describeDeformation,
   realizeDeformation,
+  samplerEligibleGroups,
   type ColorField,
   type FieldGroup,
   type GroupMagnitudes,
@@ -18,6 +19,18 @@ const settings: SamplerSettings = {
 };
 
 const constant = (value: number) => ({ next: () => value });
+
+describe("samplerEligibleGroups", () => {
+  it("matches the field projection available to samplers", () => {
+    const visible = group("accent", 1, ["lightness"]);
+    const zeroWeight = group("links", 0, ["lightness"]);
+    const noColors = { ...group("code", 1, ["lightness"]), colors: [] };
+
+    expect(samplerEligibleGroups(fieldOf([visible, zeroWeight, noColors]))).toEqual([
+      visible,
+    ]);
+  });
+});
 
 describe("localRgbBall sampler", () => {
   it("stays inside the sRGB epsilon-ball regardless of draw", () => {

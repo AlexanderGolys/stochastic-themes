@@ -3,7 +3,7 @@ import { PluginSettingTab, Setting } from "obsidian";
 import { SAMPLER_OPTIONS } from "./deform";
 import { TARGET_GROUPS } from "./targets";
 import type StochasticThemesPlugin from "./main";
-import type { SamplerId } from "./types";
+import type { SamplerId, TargetMode } from "./types";
 
 export class StochasticThemesSettingTab extends PluginSettingTab {
   constructor(private readonly plugin: StochasticThemesPlugin) {
@@ -146,16 +146,15 @@ export class StochasticThemesSettingTab extends PluginSettingTab {
     for (const target of TARGET_GROUPS) {
       new Setting(containerEl)
         .setName(target.label)
-        .setDesc(
-          target.structural
-            ? "Broad surface; always in the field."
-            : "Weighted by how visible it is on screen.",
-        )
-        .addToggle((toggle) => {
-          toggle
-            .setValue(this.plugin.data.settings.targets[target.id]?.enabled ?? true)
+        .setDesc("Choose whether this group is always sampled, visibility-gated, or off.")
+        .addDropdown((dropdown) => {
+          dropdown
+            .addOption("always", "Always")
+            .addOption("visible", "When visible")
+            .addOption("off", "Off")
+            .setValue(this.plugin.data.settings.targets[target.id].mode)
             .onChange(async (value) => {
-              this.plugin.data.settings.targets[target.id] = { enabled: value };
+              this.plugin.data.settings.targets[target.id].mode = value as TargetMode;
               await this.plugin.savePluginData();
             });
         });
